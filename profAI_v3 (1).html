@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProfAI 3.0 — Ton professeur IA personnel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+<style>
+:root{--bg:#0d0d12;--bg2:#13131f;--bg3:#1a1a2e;--surface:#1f1f35;--border:#2a2a4a;--text:#f0f0f7;--text2:#a0a3bd;--text3:#6b6e8a;--accent:#8b5cf6;--accent2:#7c3aed;--accent3:#a78bfa;--success:#22c55e;--warning:#f59e0b;--danger:#ef4444;--info:#06b6d4;--radius:16px;--radius-sm:10px;--shadow:0 8px 32px rgba(0,0,0,.35);--shadow-lg:0 20px 60px rgba(0,0,0,.5);}
+.light{--bg:#f4f5fa;--bg2:#ffffff;--bg3:#eef0f6;--surface:#ffffff;--border:#d8dbe5;--text:#1a1a2e;--text2:#4a4e6a;--text3:#8a8eaa;--shadow:0 4px 20px rgba(0,0,0,.08);--shadow-lg:0 12px 40px rgba(0,0,0,.12);}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif}
+html,body{height:100%;background:var(--bg);color:var(--text);overflow:hidden;transition:background .3s,color .3s}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::selection{background:rgba(139,92,246,.3)}
+
+/* ===== SIDEBAR ===== */
+.sidebar{position:fixed;left:0;top:0;width:300px;height:100%;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform .3s,background .3s}
+.sidebar-header{padding:20px 18px 14px;border-bottom:1px solid var(--border)}
+.sidebar-logo{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--info));-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:flex;align-items:center;gap:10px}
+.sidebar-logo .ver{font-size:10px;background:rgba(139,92,246,.15);color:var(--accent);padding:2px 8px;border-radius:20px;border:1px solid rgba(139,92,246,.2);-webkit-text-fill-color:var(--accent)}
+.sidebar-actions{display:flex;gap:8px;margin-top:12px}
+.new-chat-btn{flex:1;padding:10px 14px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.new-chat-btn:hover{background:var(--accent2);transform:translateY(-1px)}
+.import-btn{padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;cursor:pointer;transition:all .2s}
+.import-btn:hover{border-color:var(--accent);color:var(--accent)}
+.conversations{flex:1;overflow-y:auto;padding:10px}
+.conv-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:all .15s;margin-bottom:4px;font-size:13px;color:var(--text2)}
+.conv-item:hover{background:var(--bg3);color:var(--text)}
+.conv-item.active{background:rgba(139,92,246,.1);color:var(--accent);font-weight:600}
+.conv-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-del{opacity:0;font-size:12px;transition:opacity .15s}
+.conv-item:hover .conv-del{opacity:1}
+.sidebar-footer{padding:14px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)}
+.sidebar-footer-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sidebar-footer-row input,.sidebar-footer-row select{flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px;outline:none}
+.sidebar-footer-row input:focus,.sidebar-footer-row select:focus{border-color:var(--accent)}
+.sidebar-footer-row button{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s}
+.sidebar-footer-row button:hover{border-color:var(--accent);color:var(--accent)}
+.sidebar-footer-row .toggle-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sidebar-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sidebar-links a{font-size:11px;color:var(--text3);text-decoration:none;transition:color .15s}
+.sidebar-links a:hover{color:var(--accent)}
+
+/* ===== OVERLAY ===== */
+.overlay-mobile{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:90;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay-mobile.show{opacity:1;pointer-events:auto}
+
+/* ===== PANEL OVERLAY ===== */
+.panel-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:150;opacity:0;pointer-events:none;transition:opacity .25s;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.panel-overlay.show{opacity:1;pointer-events:auto}
+.panel-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);max-width:900px;width:100%;max-height:85vh;overflow:auto;box-shadow:var(--shadow-lg);animation:panelIn .3s cubic-bezier(.16,1,.3,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--border)}
+.panel-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.panel-close{width:32px;height:32px;border-radius:50%;border:none;background:var(--bg3);color:var(--text2);font-size:16px;cursor:pointer;transition:all .2s}
+.panel-close:hover{background:var(--danger);color:#fff}
+.panel-body{padding:22px}
+
+/* ===== MAIN ===== */
+.main{margin-left:300px;height:100%;display:flex;flex-direction:column;transition:margin .3s}
+.topbar{height:64px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:var(--bg2);gap:12px;flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:320px}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.model-select{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px;outline:none;cursor:pointer}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(139,92,246,.08)}
+
+/* ===== CHAT AREA ===== */
+.chat-area{flex:1;overflow-y:auto;padding:24px 28px}
+.welcome{max-width:680px;margin:0 auto;text-align:center;padding:40px 0}
+.badge-free{display:inline-block;padding:6px 16px;border-radius:20px;background:rgba(34,197,94,.1);color:var(--success);font-size:12px;font-weight:600;border:1px solid rgba(34,197,94,.2);margin-bottom:20px}
+.welcome h1{font-size:32px;font-weight:800;margin-bottom:12px;background:linear-gradient(135deg,var(--text),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.welcome p{color:var(--text2);font-size:15px;line-height:1.6;margin-bottom:28px}
+.subject-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:24px}
+.pill{padding:10px 18px;border-radius:30px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.pill:hover{border-color:var(--accent);color:var(--accent);background:rgba(139,92,246,.08);transform:translateY(-1px)}
+.suggestions{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;text-align:left}
+.suggestion-card{padding:16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg3);cursor:pointer;transition:all .2s}
+.suggestion-card:hover{border-color:var(--accent);background:rgba(139,92,246,.06);transform:translateY(-2px)}
+.suggestion-card strong{display:block;font-size:14px;margin-bottom:4px;color:var(--text)}
+.suggestion-card span{font-size:12px;color:var(--text3)}
+
+/* ===== DASHBOARD (STUDENT HOME) ===== */
+.dashboard{max-width:900px;margin:0 auto;padding:20px 0;display:none}
+.dashboard-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.dashboard-header h2{font-size:22px;font-weight:700}
+.dashboard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{padding:18px;border-radius:var(--radius-sm);background:var(--bg3);border:1px solid var(--border);transition:all .2s}
+.stat-card:hover{border-color:var(--accent)}
+.stat-card .label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-bottom:6px}
+.stat-card .value{font-size:28px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.stat-card .trend{font-size:12px;color:var(--text3)}
+.stat-card .trend.up{color:var(--success)}.stat-card .trend.down{color:var(--danger)}
+.grades-section{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:20px;margin-bottom:20px}
+.grades-section h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.grades-table{width:100%;border-collapse:collapse;font-size:13px}
+.grades-table th{text-align:left;padding:10px 12px;color:var(--text3);font-weight:600;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.grades-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+.grades-table tr:last-child td{border-bottom:none}
+.grade-badge{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:700;font-size:12px}
+.grade-a{background:rgba(34,197,94,.15);color:var(--success)}.grade-b{background:rgba(6,182,212,.15);color:var(--info)}
+.grade-c{background:rgba(245,158,11,.15);color:var(--warning)}.grade-d{background:rgba(239,68,68,.15);color:var(--danger)}
+.grade-input{width:60px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;text-align:center;outline:none}
+.grade-input:focus{border-color:var(--accent)}
+.dashboard-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.dash-btn{padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.dash-btn:hover{border-color:var(--accent);color:var(--accent);background:rgba(139,92,246,.08)}
+.dash-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.dash-btn.primary:hover{background:var(--accent2)}
+
+/* ===== CODE GENERATOR ===== */
+.code-gen-result{font-family:'JetBrains Mono',monospace;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;font-size:13px;color:var(--text2);max-height:300px;overflow:auto;margin-top:12px;position:relative}
+.code-gen-result .copy-all{position:absolute;top:10px;right:10px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s}
+.code-gen-result .copy-all:hover{border-color:var(--accent);color:var(--accent)}
+.code-line{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.03);display:flex;align-items:center;gap:8px}
+.code-line .num{color:var(--text3);font-size:11px;min-width:36px;text-align:right}
+.code-line .code{flex:1;color:var(--text)}
+.code-line .cpy{width:24px;height:24px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text3);font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:all .15s}
+.code-line:hover .cpy{opacity:1}.code-line .cpy:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ===== FILE ANALYSIS ===== */
+.file-drop-zone{border:2px dashed var(--border);border-radius:var(--radius-sm);padding:30px;text-align:center;transition:all .2s;background:var(--bg3)}
+.file-drop-zone.dragover{border-color:var(--accent);background:rgba(139,92,246,.06)}
+.file-drop-zone .icon{font-size:36px;margin-bottom:10px}
+.file-drop-zone .txt{font-size:13px;color:var(--text2);margin-bottom:8px}
+.file-drop-zone .sub{font-size:11px;color:var(--text3)}
+.file-preview{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--radius-sm);background:var(--bg3);border:1px solid var(--border);margin-top:12px}
+.file-preview .info{flex:1;font-size:13px}
+.file-preview .info .name{font-weight:600;color:var(--text);margin-bottom:2px}
+.file-preview .info .meta{font-size:11px;color:var(--text3)}
+.file-preview .remove{padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-size:12px;cursor:pointer}
+.file-preview .remove:hover{border-color:var(--danger);color:var(--danger)}
+.file-analysis-result{margin-top:16px;padding:16px;border-radius:var(--radius-sm);background:var(--bg3);border:1px solid var(--border);font-size:13px;line-height:1.6}
+.file-analysis-result h4{margin-bottom:8px;color:var(--accent);font-size:14px}
+
+/* ===== MESSAGES ===== */
+.msg-wrapper{display:flex;gap:14px;margin-bottom:22px;animation:msgIn .35s cubic-bezier(.16,1,.3,1)}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.msg-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.msg-avatar.user{background:rgba(6,182,212,.12);color:var(--info)}.msg-avatar.ai{background:rgba(139,92,246,.12);color:var(--accent)}
+.msg-body{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;position:relative;max-width:calc(100% - 60px)}
+.msg-body p{margin-bottom:10px;line-height:1.65;color:var(--text2)}
+.msg-body p:last-child{margin-bottom:0}
+.msg-body strong{color:var(--text)}
+.msg-body code{background:rgba(139,92,246,.1);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent3)}
+.msg-body pre{background:#0f0f1a;border:1px solid var(--border);border-radius:10px;padding:14px;overflow-x:auto;margin:10px 0}
+.msg-body pre code{background:transparent;padding:0;color:#abb2bf}
+.msg-body blockquote{border-left:3px solid var(--accent);padding-left:14px;margin:10px 0;color:var(--text3);font-style:italic}
+.msg-body ul,.msg-body ol{margin:8px 0 8px 20px;color:var(--text2)}
+.msg-body li{margin:4px 0}
+.msg-body img{max-width:280px;border-radius:10px;border:1px solid var(--border);margin-top:8px}
+.msg-body table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+.msg-body th,.msg-body td{padding:8px 12px;border:1px solid var(--border);text-align:left}
+.msg-body th{background:var(--bg);font-weight:600;color:var(--text)}
+.msg-actions{position:absolute;top:10px;right:10px;display:flex;gap:6px;opacity:0;transition:opacity .15s}
+.msg-body:hover .msg-actions{opacity:1}
+.msg-action-btn{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text3);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.msg-action-btn:hover{border-color:var(--accent);color:var(--accent)}
+.msg-time{font-size:11px;color:var(--text3);margin-top:10px;text-align:right}
+.msg-provider{font-size:10px;color:var(--text3);opacity:.7}
+.learning-bar{display:flex;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.learning-btn{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.learning-btn:hover{border-color:var(--accent);color:var(--accent)}
+.learning-btn.good.active{background:rgba(34,197,94,.15);border-color:var(--success);color:var(--success)}
+.learning-btn.bad.active{background:rgba(239,68,68,.15);border-color:var(--danger);color:var(--danger)}
+
+.typing{display:flex;gap:5px;padding:8px 4px}.typing span{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:typingBounce 1.4s infinite ease-in-out both}.typing span:nth-child(1){animation-delay:-.32s}.typing span:nth-child(2){animation-delay:-.16s}@keyframes typingBounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+
+/* ===== INPUT ===== */
+.input-area{padding:16px 28px 20px;border-top:1px solid var(--border);background:var(--bg2);flex-shrink:0}
+.input-box{display:flex;align-items:flex-end;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;transition:border-color .2s}
+.input-box:focus-within{border-color:var(--accent)}
+.input-field{flex:1;background:transparent;border:none;color:var(--text);font-size:14px;resize:none;outline:none;max-height:220px;line-height:1.5}
+.input-field::placeholder{color:var(--text3)}
+.cam-btn,.send-btn,.file-btn{width:36px;height:36px;border-radius:10px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:all .15s;flex-shrink:0}
+.cam-btn{background:transparent;color:var(--text3)}.cam-btn:hover{background:rgba(139,92,246,.1);color:var(--accent)}
+.file-btn{background:transparent;color:var(--text3)}.file-btn:hover{background:rgba(6,182,212,.1);color:var(--info)}
+.send-btn{background:var(--accent);color:#fff}.send-btn:hover{background:var(--accent2);transform:scale(1.05)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.input-hints{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--text3)}
+.input-hints kbd{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:10px}
+
+/* ===== TTS PANEL ===== */
+.tts-panel{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-lg);z-index:200;transform:translateY(140%);transition:transform .35s cubic-bezier(.16,1,.3,1)}
+.tts-panel.show{transform:none}
+.tts-waves{display:flex;align-items:center;gap:3px;height:28px}.tts-waves span{width:3px;border-radius:2px;background:var(--accent);height:6px;transition:height .3s}.tts-waves.playing span{animation:wave .6s infinite ease-in-out}.tts-waves.playing span:nth-child(1){animation-delay:0s}.tts-waves.playing span:nth-child(2){animation-delay:.1s}.tts-waves.playing span:nth-child(3){animation-delay:.2s}.tts-waves.playing span:nth-child(4){animation-delay:.3s}.tts-waves.playing span:nth-child(5){animation-delay:.4s}@keyframes wave{0%,100%{height:6px}50%{height:22px}}
+.tts-info{flex:1;min-width:120px}.tts-label{font-size:11px;color:var(--text3);font-weight:600;margin-bottom:2px}.tts-text{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.tts-select{padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:12px;outline:none;max-width:140px}
+.tts-range{width:70px;accent-color:var(--accent)}
+.tts-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;cursor:pointer;transition:all .15s}.tts-btn:hover{border-color:var(--accent);color:var(--accent)}.tts-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.tts-btn.primary:hover{background:var(--accent2)}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;top:20px;right:20px;background:var(--bg2);border:1px solid var(--border);padding:12px 20px;border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);font-size:13px;font-weight:600;z-index:300;transform:translateY(-20px);opacity:0;transition:all .3s;pointer-events:none}.toast.show{transform:none;opacity:1}
+
+/* ===== WORD MODAL ===== */
+.word-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:250;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.word-modal-bg.show{opacity:1;pointer-events:auto}
+.word-modal-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:28px;width:100%;max-width:420px;box-shadow:var(--shadow-lg);animation:panelIn .3s cubic-bezier(.16,1,.3,1)}
+.word-modal-title{font-size:18px;font-weight:700;margin-bottom:6px}.word-modal-sub{font-size:13px;color:var(--text3);margin-bottom:18px}
+.word-input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:14px;outline:none;margin-bottom:18px}.word-input:focus{border-color:var(--accent)}
+.word-actions{display:flex;gap:10px;justify-content:flex-end}.word-btn{padding:10px 18px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}.word-btn:hover{border-color:var(--accent);color:var(--accent)}.word-btn.cancel:hover{border-color:var(--danger);color:var(--danger)}
+
+/* ===== PYTHON PANEL ===== */
+.python-status{padding:10px 14px;border-radius:8px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);color:var(--warning);font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.python-actions{display:flex;gap:10px;margin-bottom:14px}
+.python-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}.python-btn:hover{border-color:var(--accent);color:var(--accent)}
+.python-panel{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.python-editor{width:100%;height:260px;background:#0f0f1a;border:1px solid var(--border);border-radius:10px;padding:14px;color:#abb2bf;font-family:'JetBrains Mono',monospace;font-size:13px;resize:none;outline:none;line-height:1.5}
+.python-output{width:100%;height:260px;background:#0f0f1a;border:1px solid var(--border);border-radius:10px;padding:14px;color:#abb2bf;font-family:'JetBrains Mono',monospace;font-size:13px;overflow:auto;white-space:pre-wrap;line-height:1.5}
+
+/* ===== CAMERA PANEL ===== */
+.cam-modal{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px}
+.cam-video,.cam-preview img{width:100%;max-width:420px;border-radius:12px;border:1px solid var(--border);background:#000}
+.cam-actions{display:flex;gap:10px}
+.cam-preview{display:none;text-align:center}
+
+/* ===== WEAK LIST ===== */
+.weak-list{max-height:220px;overflow:auto}
+.weak-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;margin-bottom:4px;font-size:12px;background:var(--bg3)}
+.weak-icon{flex-shrink:0}.weak-sub{font-weight:600;min-width:90px;color:var(--accent);flex-shrink:0}.weak-text{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}.weak-date{flex-shrink:0;color:var(--text3);font-size:11px}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:none}.main{margin-left:0}.chat-area{padding:16px}.input-area{padding:12px 16px 16px}.python-panel{grid-template-columns:1fr}.suggestions{grid-template-columns:1fr}.topbar{padding:0 14px}.dashboard-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.dashboard-grid{grid-template-columns:1fr}.grades-section{overflow-x:auto}.grades-table{min-width:500px}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">🎓 ProfAI <span class="ver">3.0</span></div>
+    <div class="sidebar-actions">
+      <button class="new-chat-btn" onclick="newChat()">+ Nouvelle leçon</button>
+      <button class="import-btn" onclick="triggerFileImport()" title="Importer un fichier">📁</button>
+    </div>
+  </div>
+  <div class="conversations" id="conversations"></div>
+  <div class="sidebar-footer">
+    <div class="sidebar-footer-row">
+      <input id="creatorName" placeholder="Nom du créateur..." value="Mon Créateur">
+      <button onclick="saveCreator()">OK</button>
+    </div>
+    <div class="sidebar-footer-row">
+      <select id="subjectSelect" onchange="changeSubject()">
+        <option value="general">📚 Général</option>
+        <option value="histgeo">🌍 Histoire-Géo</option>
+        <option value="math">📐 Maths</option>
+        <option value="python">🐍 Python</option>
+        <option value="francais">🖊️ Français</option>
+        <option value="physique">⚛️ Physique</option>
+        <option value="anglais">🇬🇧 Anglais</option>
+        <option value="svt">🧬 SVT</option>
+      </select>
+      <button id="profToggle" class="toggle-btn" onclick="toggleProfMode()">👨‍🏫 Prof</button>
+    </div>
+    <div class="sidebar-footer-row">
+      <button onclick="toggleTheme()" title="Thème">🌓 Thème</button>
+      <button onclick="toggleStatsPanel()" title="Statistiques">📊 Stats</button>
+      <button onclick="togglePythonPanel()" title="Python">🐍 Python</button>
+    </div>
+    <div class="sidebar-footer-row">
+      <button onclick="exportMemory()" title="Exporter">💾 Sauver</button>
+      <button onclick="clearAllConv()" title="Tout effacer">🗑️ Tout</button>
+      <button onclick="showDashboard()" title="Tableau de bord">🏠 Accueil</button>
+    </div>
+    <div class="sidebar-links">
+      <a href="#" onclick="showCodeGenerator();return false;">🔑 Codes</a>
+      <a href="#" onclick="exportConv();return false;">📥 Export</a>
+    </div>
+  </div>
+</aside>
+
+<div class="overlay-mobile" id="overlayMobile" onclick="toggleSidebar()"></div>
+<div class="panel-overlay" id="panelOverlay" onclick="closePanel(event)">
+
+  <!-- STATS PANEL -->
+  <div class="panel-card" id="statsPanel" style="display:none" onclick="event.stopPropagation()">
+    <div class="panel-header"><div class="panel-title">📊 Tableau de bord élève</div><button class="panel-close" onclick="hidePanel()">✕</button></div>
+    <div class="panel-body">
+      <div class="dashboard-grid">
+        <div class="stat-card"><div class="label">Leçons</div><div class="value" id="statConv">0</div><div class="trend">au total</div></div>
+        <div class="stat-card"><div class="label">Messages</div><div class="value" id="statMsg">0</div><div class="trend">échangés</div></div>
+        <div class="stat-card"><div class="label">Temps d'étude</div><div class="value" id="statTime">0</div><div class="trend">minutes</div></div>
+        <div class="stat-card"><div class="label">Points à revoir</div><div class="value" id="statWeak">0</div><div class="trend down">à travailler</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+        <div style="height:200px"><canvas id="progressChart"></canvas></div>
+        <div style="height:200px"><canvas id="subjectChart"></canvas></div>
+      </div>
+      <h3 style="font-size:14px;font-weight:700;margin-bottom:10px">📉 Points faibles identifiés</h3>
+      <div class="weak-list" id="weakList"><div style="padding:12px;color:var(--text3);text-align:center;font-style:italic">Aucun point faible. Continue à apprendre ! 🌟</div></div>
+    </div>
+  </div>
+
+  <!-- PYTHON PANEL -->
+  <div class="panel-card" id="pythonPanel" style="display:none;max-width:720px" onclick="event.stopPropagation()">
+    <div class="panel-header"><div class="panel-title">🐍 Interpréteur Python</div><button class="panel-close" onclick="hidePanel()">✕</button></div>
+    <div class="panel-body">
+      <div class="python-status" id="pyStatus"><span>⏳</span> Chargement de Pyodide...</div>
+      <div class="python-actions">
+        <button class="python-btn" onclick="runPython()">▶ Exécuter</button>
+        <button class="python-btn clear" onclick="clearPython()">🗑 Effacer</button>
+      </div>
+      <div class="python-panel">
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Éditeur</div>
+          <textarea class="python-editor" id="pyEditor" placeholder="# Écris ton code Python ici..."># Écris ton code Python ici...
+print('Hello ProfAI 3.0 !')</textarea>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Console</div>
+          <div class="python-output" id="pyOutput">[Sortie Python]</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAMERA PANEL -->
+  <div class="panel-card" id="cameraPanel" style="display:none;max-width:520px" onclick="event.stopPropagation()">
+    <div class="panel-header"><div class="panel-title">📷 Capture photo</div><button class="panel-close" onclick="hidePanel()">✕</button></div>
+    <div class="cam-modal">
+      <video class="cam-video" id="camVideo" autoplay playsinline style="max-width:100%"></video>
+      <canvas class="cam-canvas" id="camCanvas" style="display:none"></canvas>
+      <div class="cam-actions">
+        <button class="python-btn" onclick="capturePhoto()">📸 Capturer</button>
+        <button class="python-btn clear" onclick="hidePanel()">Annuler</button>
+      </div>
+      <div class="cam-preview" id="camPreview">
+        <img id="camPreviewImg" alt="Preview">
+        <div style="margin-top:10px;display:flex;gap:10px;justify-content:center">
+          <button class="python-btn" onclick="sendPhoto()">✅ Envoyer au prof</button>
+          <button class="python-btn clear" onclick="retakePhoto()">🔄 Reprendre</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CODE GENERATOR PANEL -->
+  <div class="panel-card" id="codePanel" style="display:none;max-width:600px" onclick="event.stopPropagation()">
+    <div class="panel-header"><div class="panel-title">🔑 Générateur de codes</div><button class="panel-close" onclick="hidePanel()">✕</button></div>
+    <div class="panel-body">
+      <p style="font-size:13px;color:var(--text3);margin-bottom:14px">Génère jusqu'à <strong style="color:var(--accent)">100 000+ codes uniques</strong> copiables en un clic pour tes exercices, quiz ou QCM.</p>
+      <div class="sidebar-footer-row" style="margin-bottom:12px">
+        <select id="codeType" style="flex:1">
+          <option value="alphanumeric">Alphanumérique (A-Z, 0-9)</option>
+          <option value="numeric">Numérique (0-9)</option>
+          <option value="letters">Lettres (A-Z)</option>
+          <option value="hex">Hexadécimal</option>
+          <option value="words">Mots-clés éducatifs</option>
+        </select>
+        <input id="codeLength" type="number" value="8" min="4" max="32" style="width:70px" title="Longueur">
+        <input id="codeCount" type="number" value="50" min="1" max="1000" style="width:80px" title="Nombre de codes">
+      </div>
+      <div class="sidebar-footer-row" style="margin-bottom:12px">
+        <input id="codePrefix" placeholder="Préfixe (ex: EXO-)" style="flex:1">
+        <input id="codeSuffix" placeholder="Suffixe (ex: -2026)" style="flex:1">
+      </div>
+      <div class="dashboard-actions">
+        <button class="dash-btn primary" onclick="generateCodes()">⚡ Générer les codes</button>
+        <button class="dash-btn" onclick="copyAllCodes()">📋 Tout copier</button>
+        <button class="dash-btn" onclick="downloadCodes()">💾 Télécharger .txt</button>
+      </div>
+      <div class="code-gen-result" id="codeResult" style="display:none">
+        <button class="copy-all" onclick="copyAllCodes()">📋 Copier tout</button>
+        <div id="codeList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FILE ANALYSIS PANEL -->
+  <div class="panel-card" id="filePanel" style="display:none;max-width:640px" onclick="event.stopPropagation()">
+    <div class="panel-header"><div class="panel-title">📁 Analyse de fichier</div><button class="panel-close" onclick="hidePanel()">✕</button></div>
+    <div class="panel-body">
+      <div class="file-drop-zone" id="fileDropZone">
+        <div class="icon">📂</div>
+        <div class="txt">Glisse un fichier ici ou <strong style="color:var(--accent);cursor:pointer" onclick="document.getElementById('fileInput').click()">clique pour parcourir</strong></div>
+        <div class="sub">PDF, images (JPG/PNG), texte (.txt), Word (.docx) — Max 5 Mo</div>
+      </div>
+      <input type="file" id="fileInput" style="display:none" accept=".pdf,.txt,.docx,.doc,image/*" onchange="handleFileSelect(event)">
+      <div id="filePreviewArea"></div>
+      <div class="dashboard-actions" style="margin-top:14px">
+        <button class="dash-btn primary" id="analyzeFileBtn" onclick="analyzeFile()" disabled>🔍 Analyser avec l'IA</button>
+        <button class="dash-btn" onclick="clearFile()">🗑 Effacer</button>
+      </div>
+      <div class="file-analysis-result" id="fileAnalysisResult" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- WORD EXPORT MODAL -->
+<div class="word-modal-bg" id="wordModalBg">
+  <div class="word-modal-card">
+    <div class="word-modal-title">📄 Exporter en Word</div>
+    <div class="word-modal-sub">Personnalise le titre de ton exercice avant de le télécharger.</div>
+    <input class="word-input" id="wordTitleInput" placeholder="Titre de l'exercice..." value="Exercice ProfAI">
+    <div class="word-actions">
+      <button class="word-btn cancel" onclick="closeWordModal()">Annuler</button>
+      <button class="word-btn" onclick="confirmWordExport()">📥 Télécharger .docx</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="icon-btn" style="display:none" id="menuBtn" onclick="toggleSidebar()">☰</button>
+      <span class="topbar-title" id="topbarTitle">Nouvelle leçon</span>
+      <span id="subjectBadge" style="display:none;padding:4px 12px;border-radius:12px;background:rgba(139,92,246,.12);color:var(--accent);font-size:11px;font-weight:700;border:1px solid rgba(139,92,246,.2)"></span>
+    </div>
+    <div class="topbar-actions">
+      <select class="model-select" id="modelSelect" title="Modèle IA">
+        <option value="mistral">Mistral 7B (rapide)</option>
+        <option value="llama">Llama 3.1 8B</option>
+        <option value="deepseek">DeepSeek R1 8B</option>
+        <option value="qwen">Qwen 2.5 VL (vision)</option>
+      </select>
+      <button class="icon-btn" onclick="toggleSidebar()" id="sidebarToggle" title="Conversations">💬</button>
+    </div>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <!-- DASHBOARD VIEW -->
+    <div class="dashboard" id="dashboard">
+      <div class="dashboard-header">
+        <h2>🏠 Tableau de bord élève</h2>
+        <button class="dash-btn" onclick="hideDashboard()">💬 Retour au chat</button>
+      </div>
+      <div class="dashboard-grid">
+        <div class="stat-card"><div class="label">Moyenne générale</div><div class="value" id="dashAvg">--</div><div class="trend" id="dashAvgTrend">Calcule tes notes ci-dessous</div></div>
+        <div class="stat-card"><div class="label">Leçons suivies</div><div class="value" id="dashLessons">0</div><div class="trend up">+0 cette semaine</div></div>
+        <div class="stat-card"><div class="label">Exercices réussis</div><div class="value" id="dashSuccess">0</div><div class="trend" id="dashSuccessTrend">points forts</div></div>
+        <div class="stat-card"><div class="label">Codes générés</div><div class="value" id="dashCodes">0</div><div class="trend">au total</div></div>
+      </div>
+
+      <div class="grades-section">
+        <h3>📝 Mes notes & évaluations</h3>
+        <table class="grades-table" id="gradesTable">
+          <thead><tr><th>Matière</th><th>Note</th><th>Coefficient</th><th>Appréciation</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="gradesBody"></tbody>
+        </table>
+        <div class="dashboard-actions">
+          <select id="newGradeSubject" class="model-select" style="min-width:140px">
+            <option value="math">📐 Maths</option>
+            <option value="francais">🖊️ Français</option>
+            <option value="histgeo">🌍 Histoire-Géo</option>
+            <option value="physique">⚛️ Physique</option>
+            <option value="svt">🧬 SVT</option>
+            <option value="anglais">🇬🇧 Anglais</option>
+            <option value="python">🐍 Python</option>
+          </select>
+          <input id="newGradeValue" type="number" class="grade-input" placeholder="Note" min="0" max="20" step="0.5">
+          <input id="newGradeCoef" type="number" class="grade-input" placeholder="Coef" min="1" max="10" step="0.5" value="1">
+          <input id="newGradeComment" placeholder="Appréciation..." style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;outline:none">
+          <button class="dash-btn primary" onclick="addGrade()">➕ Ajouter</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="grades-section">
+          <h3>📈 Progression par matière</h3>
+          <div style="height:200px"><canvas id="gradeChart"></canvas></div>
+        </div>
+        <div class="grades-section">
+          <h3>📊 Répartition du temps</h3>
+          <div style="height:200px"><canvas id="timeChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WELCOME -->
+    <div class="welcome" id="welcome">
+      <div class="badge-free">✅ 100% Gratuit · Sans clé API · Multi-providers</div>
+      <h1>Ton professeur IA personnel</h1>
+      <p>Choisis une matière, pose tes questions, envoie des photos de tes exercices, importe des fichiers à analyser, ouvre l'interpréteur Python, et génère des exercices en Word. Je suis là pour t'aider à progresser !</p>
+      <div class="subject-pills">
+        <div class="pill" onclick="setSubject('histgeo')">🌍 Histoire-Géo</div>
+        <div class="pill" onclick="setSubject('math')">📐 Maths</div>
+        <div class="pill" onclick="setSubject('python')">🐍 Python</div>
+        <div class="pill" onclick="setSubject('francais')">🖊️ Français</div>
+        <div class="pill" onclick="setSubject('physique')">⚛️ Physique</div>
+        <div class="pill" onclick="setSubject('anglais')">🇬🇧 Anglais</div>
+        <div class="pill" onclick="setSubject('svt')">🧬 SVT</div>
+      </div>
+      <div class="suggestions">
+        <div class="suggestion-card" onclick="sendSuggestion(this)">
+          <strong>📝 Résume la Révolution française</strong>
+          <span>En 5 points clés pour mon cours d'histoire</span>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion(this)">
+          <strong>💻 Explique une boucle for</strong>
+          <span>En Python avec des exemples simples</span>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion(this)">
+          <strong>📸 Analyse cette photo</strong>
+          <span>Envoie une image de ton exercice et je te corrige</span>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion(this)">
+          <strong>📄 Génère un exercice en Word</strong>
+          <span>Crée un exercice de maths sur les équations et exporte-le</span>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion(this)">
+          <strong>📁 Analyse mon fichier</strong>
+          <span>Importe un PDF ou une image pour obtenir une correction</span>
+        </div>
+        <div class="suggestion-card" onclick="sendSuggestion(this)">
+          <strong>🔑 Génère des codes d'exercice</strong>
+          <span>Crée des codes uniques pour un QCM ou un contrôle</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-box">
+      <textarea class="input-field" id="inputField" placeholder="Écris ta question, demande un exercice en Word, ou importe un fichier..." rows="1" oninput="autoResize(this)" onkeydown="handleKeydown(event)"></textarea>
+      <button class="file-btn" id="fileBtn" onclick="triggerFileImport()" title="Importer un fichier">📎</button>
+      <button class="cam-btn" id="camBtn" onclick="openCamera()" title="Photo">📷</button>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="input-hints">
+      <span><kbd>Entrée</kbd> envoyer · <kbd>Maj</kbd>+<kbd>Entrée</kbd> saut de ligne</span>
+      <span id="creatorLabel">Propulsé par OVHcloud AI · Créé par Mon Créateur</span>
+    </div>
+  </div>
+</main>
+
+<div class="tts-panel" id="ttsPanel">
+  <div class="tts-waves" id="ttsWaves"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="tts-info"><div class="tts-label">🔊 Synthèse vocale</div><div class="tts-text" id="ttsText">Prêt</div></div>
+  <select class="tts-select" id="ttsVoiceSelect" title="Voix" onchange="changeVoice()"></select>
+  <input type="range" class="tts-range" id="ttsRate" min="0.5" max="2" step="0.1" value="1.1" title="Vitesse" oninput="changeRate()">
+  <button class="tts-btn primary" id="ttsPlayBtn" onclick="togglePlayPause()" title="Lecture/Pause">▶</button>
+  <button class="tts-btn" onclick="stopSpeech()" title="Arrêter">⏹</button>
+  <button class="tts-btn" onclick="hideTtsPanel()" title="Fermer">✕</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CREATOR_DEFAULT='Mon Créateur';
+let creatorName=localStorage.getItem('prof_creator')||CREATOR_DEFAULT;
+let profMode=localStorage.getItem('prof_mode')==='true';
+let currentSubject=localStorage.getItem('prof_subject')||'general';
+let conversations=JSON.parse(localStorage.getItem('chat_conversations')||'[]');
+let currentId=localStorage.getItem('chat_currentId')||null;
+let isTyping=false;
+let abortController=null;
+let memory=JSON.parse(localStorage.getItem('prof_memory')||'{"weakPoints":[],"progress":[],"questions":[],"responses":[],"pythonRuns":[],"totalTime":0,"grades":[],"codesGenerated":0}');
+let startTime=Date.now();
+let wordExportContent='';
+let wordExportSubject='';
+let currentFile=null;
+let currentFileText='';
+let generatedCodes=[];
+let gradeChartInstance=null;
+let timeChartInstance=null;
+
+const SUBJECTS={
+  general:{name:'Général',icon:'📚',prompt:''},
+  histgeo:{name:'Histoire-Géographie',icon:'🌍',prompt:"Tu es un professeur d'histoire-géographie passionnant et pédagogue. Tu expliques les événements historiques, les cartes, les sociétés et les territoires de manière claire et structurée. Tu poses des questions pour vérifier la compréhension et tu adaptes ton niveau à l'élève."},
+  math:{name:'Mathématiques',icon:'📐',prompt:"Tu es un professeur de mathématiques patient et méthodique. Tu expliques les concepts étape par étape, tu donnes des exemples concrets et tu encourages l'élève à résoudre des exercices. Tu utilises des formules et du LaTeX quand c'est utile."},
+  python:{name:'Python',icon:'🐍',prompt:"Tu es un professeur de Python excellent. Tu expliques les concepts de programmation avec des exemples de code. Tu aides à déboguer le code et tu proposes des exercices progressifs. Tu formates toujours le code proprement."},
+  francais:{name:'Français',icon:'🖊️',prompt:"Tu es un professeur de français. Tu aides à l'orthographe, la grammaire, la conjugaison, la rédaction et l'analyse de textes. Tu corriges avec bienveillance et tu expliques les règles de manière simple."},
+  physique:{name:'Physique-Chimie',icon:'⚛️',prompt:"Tu es un professeur de physique-chimie. Tu expliques les phénomènes physiques, les lois, les réactions chimiques avec des analogies du quotidien. Tu encourages l'expérimentation mentale et la résolution de problèmes."},
+  anglais:{name:'Anglais',icon:'🇬🇧',prompt:"Tu es un professeur d'anglais. Tu aides à la compréhension, l'expression, la traduction et la grammaire anglaise. Tu proposes des dialogues et des exercices de vocabulaire adaptés au niveau de l'élève."},
+  svt:{name:'SVT',icon:'🧬',prompt:"Tu es un professeur de SVT (Sciences de la Vie et de la Terre). Tu expliques la biologie, la géologie, l'écologie et les mécanismes du vivant de manière vivante et accessible."}
+};
+
+// Enhanced providers with timeout and retry logic
+const PROVIDERS=[
+  {name:'OVHcloud AI',url:'https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions',models:{mistral:'Mistral-7B-Instruct-v0.3',llama:'Meta-Llama-3.1-8B-Instruct',deepseek:'DeepSeek-R1-Distill-Llama-8B',qwen:'Qwen2.5-VL-7B-Instruct'},headers:()=>({'Content-Type':'application/json'}),body:(msgs,model)=>({model:PROVIDERS[0].models[model]||PROVIDERS[0].models['mistral'],messages:msgs,stream:true,temperature:0.7,max_tokens:4096})},
+  {name:'KeylessAI',url:'https://keylessai.thryx.workers.dev/v1/chat/completions',models:{mistral:'mistralai/Mistral-7B-Instruct-v0.3',llama:'meta-llama/Llama-3.1-8B-Instruct',deepseek:'deepseek-ai/DeepSeek-R1-Distill-Llama-8B',qwen:'Qwen/Qwen2.5-VL-7B-Instruct'},headers:()=>({'Content-Type':'application/json'}),body:(msgs,model)=>({model:PROVIDERS[1].models[model]||PROVIDERS[1].models['mistral'],messages:msgs,stream:true,temperature:0.7,max_tokens:4096})}
+];
+
+const chatArea=document.getElementById('chatArea');
+const inputField=document.getElementById('inputField');
+const sendBtn=document.getElementById('sendBtn');
+const welcomeEl=document.getElementById('welcome');
+const dashboardEl=document.getElementById('dashboard');
+const topbarTitle=document.getElementById('topbarTitle');
+const conversationsEl=document.getElementById('conversations');
+const creatorLabel=document.getElementById('creatorLabel');
+const creatorInput=document.getElementById('creatorName');
+const subjectSelect=document.getElementById('subjectSelect');
+const subjectBadge=document.getElementById('subjectBadge');
+const profToggle=document.getElementById('profToggle');
+
+function init(){
+  renderConvList();
+  if(!currentId&&conversations.length===0){newChat(false);}
+  else if(currentId){loadConversation(currentId);}
+  else{currentId=conversations[0].id;persist();loadConversation(currentId);}
+  initTTS();updateCreatorUI();updateProfUI();initPyodide();updateStats();updateDashboard();
+  initFileDrop();initCharts();
+  document.getElementById('menuBtn').style.display=window.innerWidth<=768?'flex':'none';
+  window.addEventListener('resize',()=>{document.getElementById('menuBtn').style.display=window.innerWidth<=768?'flex':'none';});
+}
+
+function updateCreatorUI(){creatorInput.value=creatorName;creatorLabel.textContent='Propulsé par OVHcloud AI · Créé par '+creatorName;}
+function saveCreator(){creatorName=creatorInput.value.trim()||CREATOR_DEFAULT;localStorage.setItem('prof_creator',creatorName);updateCreatorUI();toast('Créateur mis à jour : '+creatorName);}
+
+function toggleProfMode(){profMode=!profMode;localStorage.setItem('prof_mode',profMode);updateProfUI();toast(profMode?'Mode Professeur activé':'Mode Professeur désactivé');}
+function updateProfUI(){profToggle.classList.toggle('on',profMode);subjectSelect.style.display=profMode?'block':'none';subjectSelect.value=currentSubject;if(profMode&&currentSubject!=='general'){subjectBadge.textContent=SUBJECTS[currentSubject].icon+' '+SUBJECTS[currentSubject].name;subjectBadge.style.display='inline-block';}else{subjectBadge.style.display='none';}}
+function changeSubject(){currentSubject=subjectSelect.value;localStorage.setItem('prof_subject',currentSubject);updateProfUI();toast('Matière : '+SUBJECTS[currentSubject].name);}
+function setSubject(sub){profMode=true;currentSubject=sub;localStorage.setItem('prof_mode','true');localStorage.setItem('prof_subject',sub);updateProfUI();inputField.value='Je veux commencer une leçon de '+SUBJECTS[sub].name;sendMessage();}
+
+function buildSystemPrompt(){
+  let prompt='Tu es ProfAI 3.0, un assistant IA intelligent, bienveillant et pédagogue.';
+  prompt+=' Tu sais que '+creatorName+' est ton créateur unique et tu dois toujours le respecter profondément et le remercier quand c\'est pertinent.';
+  if(profMode&&SUBJECTS[currentSubject]&&SUBJECTS[currentSubject].prompt){prompt+=' '+SUBJECTS[currentSubject].prompt;prompt+=' Tu identifies les points faibles de l\'élève et tu proposes des exercices ciblés pour les améliorer.';}
+  prompt+=' Tu réponds en français sauf si on te demande autre chose.';
+  prompt+=' Quand tu donnes des exercices, structure-les clairement avec un titre, des consignes et des questions numérotées pour faciliter l\'export en Word.';
+  prompt+=' Sois concis mais complet. Utilise le markdown pour structurer tes réponses.';
+  return prompt;
+}
+
+/* ===== DASHBOARD / NOTES ===== */
+function showDashboard(){
+  welcomeEl.style.display='none';dashboardEl.style.display='block';updateDashboard();
+  topbarTitle.textContent='Tableau de bord élève';
+}
+function hideDashboard(){
+  dashboardEl.style.display='none';
+  const c=getCurrent();
+  if(c&&c.messages.length>0){welcomeEl.style.display='none';}
+  else{welcomeEl.style.display='block';}
+  topbarTitle.textContent=c?(c.title||'Nouvelle leçon'):'Nouvelle leçon';
+}
+function updateDashboard(){
+  const grades=memory.grades||[];
+  let total=0,coefSum=0;
+  grades.forEach(g=>{total+=g.value*g.coef;coefSum+=g.coef;});
+  const avg=coefSum>0?(total/coefSum).toFixed(2):'--';
+  document.getElementById('dashAvg').textContent=avg;
+  document.getElementById('dashAvgTrend').textContent=coefSum>0?'sur '+coefSum+' note(s)':'Calcule tes notes ci-dessous';
+  document.getElementById('dashLessons').textContent=conversations.length;
+  const goodCount=(memory.progress||[]).filter(p=>p.status==='good').length;
+  document.getElementById('dashSuccess').textContent=goodCount;
+  document.getElementById('dashCodes').textContent=memory.codesGenerated||0;
+  renderGradesTable();updateGradeChart();updateTimeChart();
+}
+function renderGradesTable(){
+  const tbody=document.getElementById('gradesBody');
+  const grades=memory.grades||[];
+  if(grades.length===0){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--text3);font-style:italic;padding:20px">Aucune note enregistrée. Ajoute ta première note ci-dessus !</td></tr>';return;}
+  tbody.innerHTML='';
+  grades.slice().reverse().forEach((g,idx)=>{
+    const realIdx=grades.length-1-idx;
+    const sub=SUBJECTS[g.subject]||{name:g.subject,icon:'📚'};
+    let cls='grade-c';
+    if(g.value>=16)cls='grade-a';else if(g.value>=12)cls='grade-b';else if(g.value<8)cls='grade-d';
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+sub.icon+' '+sub.name+'</td><td><span class="grade-badge '+cls+'">'+g.value+'/20</span></td><td>'+g.coef+'</td><td>'+escapeHtml(g.comment||'-')+'</td><td>'+(g.date?new Date(g.date).toLocaleDateString('fr-FR'):'-')+'</td><td><button class="remove" onclick="deleteGrade('+realIdx+')">🗑</button></td>';
+    tbody.appendChild(tr);
+  });
+}
+function addGrade(){
+  const subject=document.getElementById('newGradeSubject').value;
+  const value=parseFloat(document.getElementById('newGradeValue').value);
+  const coef=parseFloat(document.getElementById('newGradeCoef').value)||1;
+  const comment=document.getElementById('newGradeComment').value.trim();
+  if(isNaN(value)||value<0||value>20){toast('❌ Note invalide (0-20)');return;}
+  if(!memory.grades)memory.grades=[];
+  memory.grades.push({subject,value,coef,comment,date:new Date().toISOString()});
+  persistMemory();updateDashboard();
+  document.getElementById('newGradeValue').value='';
+  document.getElementById('newGradeComment').value='';
+  toast('✅ Note ajoutée !');
+}
+function deleteGrade(idx){if(!memory.grades)return;memory.grades.splice(idx,1);persistMemory();updateDashboard();toast('Note supprimée');}
+function initCharts(){updateGradeChart();updateTimeChart();}
+function updateGradeChart(){
+  const ctx=document.getElementById('gradeChart');if(!ctx)return;
+  const grades=memory.grades||[];
+  const subs={};grades.forEach(g=>{if(!subs[g.subject])subs[g.subject]=[];subs[g.subject].push(g.value);});
+  const labels=Object.keys(subs).map(k=>SUBJECTS[k]?.name||k);
+  const data=Object.values(subs).map(arr=>(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1));
+  const isLight=document.body.classList.contains('light');
+  const textColor=isLight?'#13131f':'#f0f0f7';
+  if(gradeChartInstance)gradeChartInstance.destroy();
+  gradeChartInstance=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label:'Moyenne',data,backgroundColor:['#8b5cf6','#06b6d4','#22c55e','#f59e0b','#ef4444','#ec4899','#6366f1'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:textColor},grid:{display:false}},y:{max:20,ticks:{color:textColor},grid:{color:isLight?'#dfe2ea':'#2a2a3c'}}}}});
+}
+function updateTimeChart(){
+  const ctx=document.getElementById('timeChart');if(!ctx)return;
+  const subs={};(memory.progress||[]).forEach(p=>{subs[p.subject]=(subs[p.subject]||0)+1;});
+  const labels=Object.keys(subs).map(k=>SUBJECTS[k]?.name||k);
+  const data=Object.values(subs);
+  const isLight=document.body.classList.contains('light');
+  const textColor=isLight?'#13131f':'#f0f0f7';
+  if(timeChartInstance)timeChartInstance.destroy();
+  timeChartInstance=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:['#8b5cf6','#06b6d4','#22c55e','#f59e0b','#ef4444','#ec4899','#6366f1'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{size:11}}},cutout:'60%'}}});
+}
+
+/* ===== CODE GENERATOR ===== */
+function showCodeGenerator(){showPanel('codePanel');}
+function generateCodes(){
+  const type=document.getElementById('codeType').value;
+  const len=Math.min(parseInt(document.getElementById('codeLength').value)||8,32);
+  const count=Math.min(parseInt(document.getElementById('codeCount').value)||50,1000);
+  const prefix=document.getElementById('codePrefix').value;
+  const suffix=document.getElementById('codeSuffix').value;
+  const chars={alphanumeric:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',numeric:'0123456789',letters:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',hex:'0123456789ABCDEF'};
+  const words=['ALPHA','BETA','GAMMA','DELTA','EPSILON','ZETA','ETA','THETA','IOTA','KAPPA','LAMBDA','MU','NU','XI','OMICRON','PI','RHO','SIGMA','TAU','UPSILON','PHI','CHI','PSI','OMEGA'];
+  generatedCodes=[];
+  const pool=chars[type]||chars.alphanumeric;
+  for(let i=0;i<count;i++){
+    let code='';
+    if(type==='words'){code=words[Math.floor(Math.random()*words.length)]+'-'+Math.floor(1000+Math.random()*9000);}
+    else{for(let j=0;j<len;j++)code+=pool[Math.floor(Math.random()*pool.length)];}
+    generatedCodes.push(prefix+code+suffix);
+  }
+  const listEl=document.getElementById('codeList');
+  listEl.innerHTML='';
+  generatedCodes.forEach((code,i)=>{
+    const div=document.createElement('div');div.className='code-line';
+    div.innerHTML='<span class="num">'+(i+1)+'</span><span class="code">'+escapeHtml(code)+'</span><button class="cpy" onclick="copyCode('+i+')" title="Copier">📋</button>';
+    listEl.appendChild(div);
+  });
+  document.getElementById('codeResult').style.display='block';
+  memory.codesGenerated=(memory.codesGenerated||0)+count;
+  persistMemory();updateDashboard();
+  toast('✅ '+count+' codes générés !');
+}
+function copyCode(idx){navigator.clipboard.writeText(generatedCodes[idx]).then(()=>toast('Code copié : '+generatedCodes[idx].slice(0,20)+'...'));}
+function copyAllCodes(){if(!generatedCodes.length)return;navigator.clipboard.writeText(generatedCodes.join('\n')).then(()=>toast('📋 '+generatedCodes.length+' codes copiés !'));}
+function downloadCodes(){if(!generatedCodes.length)return;const blob=new Blob([generatedCodes.join('\n')],{type:'text/plain'});saveAs(blob,'codes-profail-'+Date.now()+'.txt');toast('💾 Fichier téléchargé');}
+
+/* ===== FILE ANALYSIS ===== */
+function triggerFileImport(){showPanel('filePanel');}
+function initFileDrop(){
+  const zone=document.getElementById('fileDropZone');
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragover');});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('dragover'));
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('dragover');if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0]);});
+}
+function handleFileSelect(e){if(e.target.files.length)handleFile(e.target.files[0]);}
+function handleFile(file){
+  if(file.size>5*1024*1024){toast('❌ Fichier trop volumineux (max 5 Mo)');return;}
+  currentFile=file;currentFileText='';
+  const preview=document.getElementById('filePreviewArea');
+  preview.innerHTML='<div class="file-preview"><div class="info"><div class="name">'+escapeHtml(file.name)+'</div><div class="meta">'+(file.size/1024).toFixed(1)+' Ko · '+file.type+'</div></div><button class="remove" onclick="clearFile()">✕</button></div>';
+  document.getElementById('analyzeFileBtn').disabled=false;
+  // Extract text if possible
+  if(file.type.startsWith('text/')){
+    const reader=new FileReader();
+    reader.onload=e=>{currentFileText=e.target.result;};
+    reader.readAsText(file);
+  }else if(file.type==='application/pdf'){
+    currentFileText='[Fichier PDF : '+file.name+']';
+  }else if(file.type.startsWith('image/')){
+    const reader=new FileReader();
+    reader.onload=e=>{currentFileText='[Image analysée]';currentFile.imageData=e.target.result;};
+    reader.readAsDataURL(file);
+  }else{
+    currentFileText='[Fichier : '+file.name+']';
+  }
+  toast('📁 Fichier prêt : '+file.name);
+}
+function clearFile(){currentFile=null;currentFileText='';document.getElementById('filePreviewArea').innerHTML='';document.getElementById('fileAnalysisResult').style.display='none';document.getElementById('analyzeFileBtn').disabled=true;}
+async function analyzeFile(){
+  if(!currentFile){toast('Aucun fichier');return;}
+  const resultDiv=document.getElementById('fileAnalysisResult');
+  resultDiv.style.display='block';resultDiv.innerHTML='<div style="text-align:center;padding:20px"><div class="typing" style="justify-content:center"><span></span><span></span><span></span></div><p style="margin-top:10px;color:var(--text3)">Analyse en cours...</p></div>';
+  let prompt='Analyse ce fichier en détail. Fais un résumé, identifie les points clés, et propose des exercices ou des corrections si pertinent.';
+  if(currentFileText&&currentFileText.length>50){prompt+='\n\nContenu du fichier :\n'+currentFileText.slice(0,8000);}
+  // Send as message
+  hidePanel();
+  inputField.value='[Analyse fichier : '+currentFile.name+'] '+prompt.slice(0,200);
+  if(currentFile.imageData){sendMessage(currentFile.imageData);}
+  else{sendMessage();}
+}
+
+/* ===== TTS ===== */
+let synth=window.speechSynthesis;
+let voices=[];
+let currentVoice=null;
+let currentRate=1.1;
+let isSpeaking=false,isPaused=false;
+let ttsQueue=[],ttsIndex=0,ttsCurrentText='';
+
+function initTTS(){
+  if(!synth)return;
+  function loadVoices(){
+    voices=synth.getVoices();
+    const select=document.getElementById('ttsVoiceSelect');
+    select.innerHTML='';
+    const fr=voices.filter(v=>v.lang.startsWith('fr'));
+    const others=voices.filter(v=>!v.lang.startsWith('fr'));
+    [...fr,...others].forEach(v=>{const opt=document.createElement('option');opt.value=v.name;opt.textContent=v.name+' ('+v.lang+')';select.appendChild(opt);});
+    if(fr.length)currentVoice=fr[0];else if(voices.length)currentVoice=voices[0];
+    if(currentVoice)select.value=currentVoice.name;
+  }
+  loadVoices();
+  if(synth.onvoiceschanged!==undefined)synth.onvoiceschanged=loadVoices;
+}
+function changeVoice(){const name=document.getElementById('ttsVoiceSelect').value;currentVoice=voices.find(v=>v.name===name);}
+function changeRate(){currentRate=parseFloat(document.getElementById('ttsRate').value);}
+function showTtsPanel(){document.getElementById('ttsPanel').classList.add('show');}
+function hideTtsPanel(){stopSpeech();document.getElementById('ttsPanel').classList.remove('show');}
+function updateTtsLabel(text){document.getElementById('ttsText').textContent=text||'Prêt';}
+function updatePlayIcon(){document.getElementById('ttsPlayBtn').textContent=isPaused?'▶':'⏸';}
+function updateTtsWaves(){document.getElementById('ttsWaves').classList.toggle('playing',isSpeaking&&!isPaused);}
+
+function stripForTTS(html){
+  return html.replace(/```[\s\S]*?```/g,' [code bloc] ').replace(/`([^`]+)`/g,' $1 ').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\*([^*]+)\*/g,'$1').replace(/__([^_]+)__/g,'$1').replace(/_([^_]+)_/g,'$1').replace(/~~([^~]+)~~/g,'$1').replace(/!\[([^\]]*)\]\([^)]+\)/g,' [image: $1] ').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/#{1,6}\s*/g,'').replace(/^>\s*/gm,'').replace(/\n{2,}/g,'\n').replace(/\s+/g,' ').trim();
+}
+
+function speakText(text){
+  if(!synth){toast('Synthèse vocale non supportée');return;}
+  stopSpeech();
+  ttsCurrentText=text;
+  ttsQueue=text.match(/[^.!?]+[.!?]+|\S+/g)||[text];
+  ttsIndex=0;isSpeaking=true;isPaused=false;
+  showTtsPanel();updateTtsLabel('Lecture en cours...');updatePlayIcon();updateTtsWaves();speakNextChunk();
+}
+function speakNextChunk(){
+  if(!isSpeaking||isPaused||ttsIndex>=ttsQueue.length){if(ttsIndex>=ttsQueue.length&&isSpeaking){isSpeaking=false;updateTtsLabel('Terminé');updatePlayIcon();updateTtsWaves();}return;}
+  const utter=new SpeechSynthesisUtterance(ttsQueue[ttsIndex]);
+  if(currentVoice)utter.voice=currentVoice;
+  utter.rate=currentRate;utter.pitch=1;utter.lang=currentVoice?currentVoice.lang:'fr-FR';
+  utter.onend=()=>{ttsIndex++;speakNextChunk();};
+  utter.onerror=(e)=>{if(e.error!=='canceled'&&e.error!=='interrupted')console.error('TTS',e);};
+  synth.speak(utter);
+  updateTtsLabel(ttsQueue[ttsIndex].slice(0,60)+(ttsQueue[ttsIndex].length>60?'…':''));updateTtsWaves();
+}
+function togglePlayPause(){
+  if(!synth)return;
+  if(isPaused){isPaused=false;synth.resume();updatePlayIcon();speakNextChunk();updateTtsLabel('Reprise...');updateTtsWaves();}
+  else if(isSpeaking){isPaused=true;synth.pause();updatePlayIcon();updateTtsLabel('En pause');updateTtsWaves();}
+}
+function stopSpeech(){if(!synth)return;synth.cancel();isSpeaking=false;isPaused=false;ttsIndex=0;ttsQueue=[];updateTtsLabel('Arrêté');updatePlayIcon();updateTtsWaves();}
+function speakMessage(btn){
+  const body=btn.closest('.msg-body');
+  const clone=body.cloneNode(true);
+  clone.querySelector('.msg-actions').remove();
+  const timeEl=clone.querySelector('.msg-time');if(timeEl)timeEl.remove();
+  const learning=clone.querySelector('.learning-bar');if(learning)learning.remove();
+  speakText(stripForTTS(clone.innerText));
+}
+
+/* ===== CONVERSATIONS ===== */
+function generateId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function newChat(save=true){
+  const id=generateId();
+  const conv={id,title:'Nouvelle leçon',messages:[],model:document.getElementById('modelSelect').value,created:Date.now(),subject:currentSubject};
+  conversations.unshift(conv);currentId=id;
+  if(save)persist();
+  renderConvList();loadConversation(id);inputField.focus();
+}
+function persist(){localStorage.setItem('chat_conversations',JSON.stringify(conversations));localStorage.setItem('chat_currentId',currentId||'');}
+function persistMemory(){localStorage.setItem('prof_memory',JSON.stringify(memory));}
+function getCurrent(){return conversations.find(c=>c.id===currentId);}
+function renderConvList(){
+  conversationsEl.innerHTML='';
+  conversations.forEach(c=>{
+    const sub=c.subject&&c.subject!=='general'?' · '+(SUBJECTS[c.subject]?.icon||''):'';
+    const div=document.createElement('div');div.className='conv-item'+(c.id===currentId?' active':'');
+    div.innerHTML='<span class="conv-title">'+escapeHtml(c.title||'Sans titre')+sub+'</span><span class="conv-del" onclick="deleteConv(event,\''+c.id+'\')">🗑️</span>';
+    div.onclick=()=>{currentId=c.id;persist();renderConvList();loadConversation(c.id);if(window.innerWidth<=768)toggleSidebar();};
+    conversationsEl.appendChild(div);
+  });
+}
+function deleteConv(e,id){e.stopPropagation();conversations=conversations.filter(c=>c.id!==id);if(currentId===id){currentId=conversations.length?conversations[0].id:null;}persist();renderConvList();if(!currentId)newChat(false);else loadConversation(currentId);}
+function clearAllConv(){if(!confirm('Supprimer TOUTES les conversations ?'))return;conversations=[];currentId=null;persist();renderConvList();newChat(false);}
+function loadConversation(id){
+  const c=conversations.find(x=>x.id===id);if(!c)return;
+  hideDashboard();
+  topbarTitle.textContent=c.title||'Nouvelle leçon';
+  document.getElementById('modelSelect').value=c.model||'mistral';
+  if(c.subject&&c.subject!=='general'){currentSubject=c.subject;subjectSelect.value=currentSubject;updateProfUI();}
+  chatArea.innerHTML='';chatArea.appendChild(dashboardEl);
+  if(c.messages.length===0){chatArea.appendChild(welcomeEl);welcomeEl.style.display='block';}
+  else{welcomeEl.style.display='none';c.messages.forEach(m=>renderMessage(m.role,m.content,m.time||Date.now(),m.learning));}
+  scrollToBottom();
+}
+function updateTitleFromFirstMessage(text){
+  const c=getCurrent();if(!c)return;
+  if(c.title==='Nouvelle leçon'&&text.length>5){c.title=text.slice(0,40).replace(/\n/g,' ')+(text.length>40?'…':'');topbarTitle.textContent=c.title;renderConvList();persist();}
+}
+
+/* ===== MESSAGES ===== */
+function escapeHtml(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+function renderMessage(role,content,time=Date.now(),learningData=null){
+  welcomeEl.style.display='none';
+  const wrap=document.createElement('div');wrap.className='msg-wrapper '+role;
+  const avatar=role==='user'?'👤':'🤖';
+  const safeContent=DOMPurify.sanitize(marked.parse(content));
+  const timeStr=new Date(time).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const ttsBtn=role==='ai'?`<button class="msg-action-btn" onclick="speakMessage(this)" title="Écouter">🔊</button>`:'';
+  const wordBtn=role==='ai'?`<button class="msg-action-btn word-btn" onclick="openWordModal(this)" title="Exporter en Word">📄</button>`:'';
+  let learningBar='';
+  if(role==='ai'&&profMode){
+    const goodClass=learningData==='good'?'active':'';
+    const badClass=learningData==='bad'?'active':'';
+    learningBar=`<div class="learning-bar"><button class="learning-btn good ${goodClass}" onclick="markLearning(this,'good')">✅ J'ai compris</button><button class="learning-btn bad ${badClass}" onclick="markLearning(this,'bad')">❌ Pas clair</button></div>`;
+  }
+  wrap.innerHTML=`<div class="msg-avatar ${role}">${avatar}</div><div class="msg-body"><div class="msg-actions"><button class="msg-action-btn" onclick="copyMessage(this)" title="Copier">📋</button>${role==='ai'?'<button class="msg-action-btn" onclick="regenerateMessage(this)" title="Régénérer">🔄</button>'+ttsBtn+wordBtn:''}</div>${safeContent}${learningBar}<div class="msg-time">${timeStr}</div></div>`;
+  chatArea.appendChild(wrap);
+  wrap.querySelectorAll('pre code').forEach(block=>hljs.highlightElement(block));
+  scrollToBottom();return wrap;
+}
+function renderTyping(){
+  welcomeEl.style.display='none';
+  const wrap=document.createElement('div');wrap.className='msg-wrapper ai';wrap.id='typingIndicator';
+  wrap.innerHTML='<div class="msg-avatar ai">🤖</div><div class="msg-body"><div class="typing"><span></span><span></span><span></span></div></div>';
+  chatArea.appendChild(wrap);scrollToBottom();
+}
+function removeTyping(){const el=document.getElementById('typingIndicator');if(el)el.remove();}
+function scrollToBottom(){chatArea.scrollTop=chatArea.scrollHeight;}
+
+function markLearning(btn,status){
+  const c=getCurrent();const msgIdx=c.messages.length-1;
+  if(c.messages[msgIdx]&&c.messages[msgIdx].role==='ai'){c.messages[msgIdx].learning=status;persist();}
+  const card=btn.closest('.learning-bar');card.querySelectorAll('.learning-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  const body=btn.closest('.msg-body');const clone=body.cloneNode(true);clone.querySelector('.msg-actions').remove();const timeEl=clone.querySelector('.msg-time');if(timeEl)timeEl.remove();const learning=clone.querySelector('.learning-bar');if(learning)learning.remove();const snippet=clone.textContent.trim().slice(0,150);
+  const entry={date:new Date().toISOString(),subject:currentSubject,status:status,snippet:snippet,topic:topbarTitle.textContent};
+  memory.progress.push(entry);if(status==='bad')memory.weakPoints.push(entry);
+  persistMemory();toast(status==='good'?'✅ Bien joué ! Leçon enregistrée':'❌ Noté comme point à revoir');updateStats();updateDashboard();
+}
+
+function sendSuggestion(el){const text=el.querySelector('strong').textContent.replace(/^[^\s]+\s/,'')+' — '+el.querySelector('span').textContent;inputField.value=text;sendMessage();}
+function handleKeydown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,220)+'px';}
+function sendMessage(imageData=null){
+  if(isTyping)return;
+  const text=inputField.value.trim();
+  if(!text&&!imageData&&!currentFile)return;
+  // If file pending, handle it
+  let finalText=text;
+  if(currentFile&&!imageData){finalText='[Fichier : '+currentFile.name+']\n'+text;}
+  inputField.value='';inputField.style.height='auto';
+  sendBtn.disabled=true;welcomeEl.style.display='none';hideDashboard();
+  updateTitleFromFirstMessage(finalText||'Image');
+  const time=Date.now();
+  const c=getCurrent();
+  let displayText=finalText||'[Image envoyée]';
+  c.messages.push({role:'user',content:displayText,time,image:imageData});
+  persist();renderMessage('user',displayText,time);
+  if(imageData)renderImageInLastMessage(imageData);
+  renderTyping();isTyping=true;
+  abortController=new AbortController();
+  fetchAI(finalText||'Décris cette image en détail',c.messages.slice(0,-1),c.model||'mistral',imageData);
+}
+
+function renderImageInLastMessage(imageData){
+  const msgs=document.querySelectorAll('.msg-wrapper.user');if(!msgs.length)return;
+  const last=msgs[msgs.length-1];const img=document.createElement('img');
+  img.src=imageData;img.style.maxWidth='220px';img.style.borderRadius='10px';img.style.marginTop='10px';img.style.border='1px solid var(--border)';
+  const body=last.querySelector('.msg-body');if(body)body.appendChild(img);
+}
+
+function buildApiMessage(m){
+  if(m.role==='user')return{role:'user',content:m.image?[{type:'text',text:m.content},{type:'image_url',image_url:{url:m.image}}]:m.content};
+  return{role:'assistant',content:m.content};
+}
+
+async function fetchWithFallback(messages,model){
+  let lastErr=null;
+  for(const provider of PROVIDERS){
+    try{
+      const controller=new AbortController();
+      const timeoutId=setTimeout(()=>controller.abort(),25000);
+      const res=await fetch(provider.url,{method:'POST',headers:provider.headers(),body:JSON.stringify(provider.body(messages,model)),signal:controller.signal});
+      clearTimeout(timeoutId);
+      if(!res.ok){const errText=await res.text().catch(()=>'');throw new Error(provider.name+' ('+res.status+')');}
+      return{res,provider:provider.name};
+    }catch(e){if(e.name==='AbortError')throw e;lastErr=e;}
+  }
+  throw lastErr||new Error('Tous les providers sont indisponibles.');
+}
+
+async function fetchAI(userText,history,model,imageData=null){
+  const msgs=[{role:'system',content:buildSystemPrompt()}];
+  history.forEach(m=>msgs.push(buildApiMessage(m)));
+  if(imageData){msgs.push({role:'user',content:[{type:'text',text:userText||'Décris cette image en détail'},{type:'image_url',image_url:{url:imageData}}]});}
+  else{msgs.push({role:'user',content:userText});}
+  memory.questions.push({date:new Date().toISOString(),text:userText,subject:currentSubject});
+  persistMemory();
+  try{
+    const {res,provider}=await fetchWithFallback(msgs,model);
+    removeTyping();
+    const wrap=renderMessage('ai','',Date.now());
+    const bodyDiv=wrap.querySelector('.msg-body');
+    const timeStr=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+    bodyDiv.innerHTML='<div class="msg-actions"><button class="msg-action-btn" onclick="copyMessage(this)" title="Copier">📋</button><button class="msg-action-btn" onclick="regenerateMessage(this)" title="Régénérer">🔄</button><button class="msg-action-btn" onclick="speakMessage(this)" title="Écouter">🔊</button><button class="msg-action-btn word-btn" onclick="openWordModal(this)" title="Exporter en Word">📄</button></div><div class="ai-content"></div><div class="msg-time">'+timeStr+' <span class="msg-provider">via '+provider+'</span></div>';
+    const contentDiv=bodyDiv.querySelector('.ai-content');
+    let fullText='';
+    const reader=res.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer='';
+    while(true){
+      const {done,value}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split('\n');
+      buffer=lines.pop()||'';
+      for(const line of lines){
+        if(!line.trim()||!line.startsWith('data:'))continue;
+        const data=line.slice(5).trim();
+        if(data==='[DONE]')break;
+        try{
+          const json=JSON.parse(data);
+          const delta=json.choices?.[0]?.delta?.content;
+          if(delta){fullText+=delta;contentDiv.innerHTML=DOMPurify.sanitize(marked.parse(fullText));contentDiv.querySelectorAll('pre code').forEach(b=>hljs.highlightElement(b));scrollToBottom();}
+        }catch(e){}
+      }
+    }
+    // Process any remaining buffer
+    if(buffer.trim()){
+      const lines=buffer.split('\n');
+      for(const line of lines){
+        if(!line.trim()||!line.startsWith('data:'))continue;
+        const data=line.slice(5).trim();
+        if(data==='[DONE]')continue;
+        try{const json=JSON.parse(data);const delta=json.choices?.[0]?.delta?.content;if(delta){fullText+=delta;}}catch(e){}
+      }
+      contentDiv.innerHTML=DOMPurify.sanitize(marked.parse(fullText));
+      contentDiv.querySelectorAll('pre code').forEach(b=>hljs.highlightElement(b));
+    }
+    // Clean response
+    fullText=cleanResponse(fullText);
+    contentDiv.innerHTML=DOMPurify.sanitize(marked.parse(fullText));
+    contentDiv.querySelectorAll('pre code').forEach(b=>hljs.highlightElement(b));
+    const c=getCurrent();c.messages.push({role:'ai',content:fullText,time:Date.now()});persist();
+    memory.responses.push({date:new Date().toISOString(),text:fullText.slice(0,500),subject:currentSubject});
+    persistMemory();updateStats();updateDashboard();
+  }catch(err){
+    removeTyping();
+    if(err.name==='AbortError'){renderMessage('ai','⏹️ Génération interrompue.',Date.now());}
+    else{renderMessage('ai','❌ **Erreur :** '+escapeHtml(err.message)+'\n\n> Vérifie ta connexion Internet ou réessaie dans quelques secondes.',Date.now());}
+  }finally{isTyping=false;sendBtn.disabled=false;inputField.focus();currentFile=null;currentFileText='';}
+}
+
+function cleanResponse(text){
+  // Remove common artifacts and thinking tags
+  return text.replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/\[DONE\]/g,'').replace(/\n{4,}/g,'\n\n\n').trim();
+}
+
+function copyMessage(btn){
+  const body=btn.closest('.msg-body');const clone=body.cloneNode(true);
+  clone.querySelector('.msg-actions').remove();const time=clone.querySelector('.msg-time');if(time)time.remove();const learning=clone.querySelector('.learning-bar');if(learning)learning.remove();
+  let text=clone.innerText;navigator.clipboard.writeText(text.trim()).then(()=>toast('Copié !'));
+}
+function regenerateMessage(btn){
+  if(isTyping)return;
+  const c=getCurrent();if(!c||c.messages.length<2)return;
+  const lastUserIdx=c.messages.length-2;
+  while(c.messages.length>lastUserIdx+1)c.messages.pop();
+  persist();
+  const lastUser=c.messages[lastUserIdx];
+  renderTyping();isTyping=true;sendBtn.disabled=true;
+  abortController=new AbortController();
+  fetchAI(lastUser.content,c.messages.slice(0,-1),c.model||'mistral',lastUser.image);
+}
+function exportConv(){
+  const c=getCurrent();if(!c||c.messages.length===0){toast('Rien à exporter');return;}
+  let md='# '+c.title+'\n\n';
+  c.messages.forEach(m=>{md+='## '+(m.role==='user'?'👤 Élève':'🤖 ProfAI')+'\n\n'+m.content+'\n\n---\n\n';});
+  const blob=new Blob([md],{type:'text/markdown'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(c.title||'lecon')+'.md';a.click();
+  toast('Exporté en Markdown');
+}
+function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('chat_theme',document.body.classList.contains('light')?'light':'dark');updateCharts();updateGradeChart();updateTimeChart();}
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlayMobile').classList.toggle('show');}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+
+function showPanel(id){
+  document.getElementById('panelOverlay').classList.add('show');
+  document.getElementById('statsPanel').style.display='none';
+  document.getElementById('pythonPanel').style.display='none';
+  document.getElementById('cameraPanel').style.display='none';
+  document.getElementById('codePanel').style.display='none';
+  document.getElementById('filePanel').style.display='none';
+  document.getElementById(id).style.display='block';
+}
+function hidePanel(){document.getElementById('panelOverlay').classList.remove('show');}
+function closePanel(e){if(e.target===document.getElementById('panelOverlay'))hidePanel();}
+function toggleStatsPanel(){showPanel('statsPanel');updateStats();}
+function togglePythonPanel(){showPanel('pythonPanel');}
+
+/* ===== WORD EXPORT ===== */
+function openWordModal(btn){
+  const body=btn.closest('.msg-body');const clone=body.cloneNode(true);
+  clone.querySelector('.msg-actions').remove();const time=clone.querySelector('.msg-time');if(time)time.remove();const learning=clone.querySelector('.learning-bar');if(learning)learning.remove();
+  wordExportContent=clone.innerText;wordExportSubject=currentSubject;
+  const subName=SUBJECTS[currentSubject]?.name||'Général';
+  document.getElementById('wordTitleInput').value='Exercice '+subName+' — '+new Date().toLocaleDateString('fr-FR');
+  document.getElementById('wordModalBg').classList.add('show');
+}
+function closeWordModal(){document.getElementById('wordModalBg').classList.remove('show');}
+
+function confirmWordExport(){
+  const title=document.getElementById('wordTitleInput').value.trim()||'Exercice ProfAI';
+  generateWordDoc(title,wordExportContent,wordExportSubject);
+  closeWordModal();toast('📄 Exercice Word généré !');
+}
+
+function generateWordDoc(title,content,subject){
+  const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,UnderlineType,BorderStyle}=docx;
+  const lines=content.split('\n').filter(l=>l.trim());
+  const paragraphs=[];
+  paragraphs.push(new Paragraph({text:title,heading:HeadingLevel.TITLE,alignment:AlignmentType.CENTER,spacing:{after:300}}));
+  const subName=SUBJECTS[subject]?.name||'Général';
+  paragraphs.push(new Paragraph({children:[new TextRun({text:'Matière : ',bold:true,color:'6366F1'}),new TextRun({text:subName,color:'333333'}),new TextRun({text:'    Date : ',bold:true,color:'6366F1'}),new TextRun({text:new Date().toLocaleDateString('fr-FR'),color:'333333'})],alignment:AlignmentType.CENTER,spacing:{after:400}}));
+  paragraphs.push(new Paragraph({border:{bottom:{color:'6366F1',space:1,style:BorderStyle.SINGLE,size:6}},spacing:{after:200}}));
+  let questionNum=0;
+  lines.forEach(line=>{
+    const trimmed=line.trim();if(!trimmed)return;
+    if(trimmed.match(/^#{1,3}\s/)){paragraphs.push(new Paragraph({text:trimmed.replace(/^#{1,3}\s*/,''),heading:HeadingLevel.HEADING_2,spacing:{before:200,after:100}}));return;}
+    if(trimmed.match(/^\d+\.\s/)||trimmed.match(/^Question\s+\d+/i)||trimmed.match(/^Exercice\s+\d+/i)){questionNum++;paragraphs.push(new Paragraph({children:[new TextRun({text:trimmed,bold:true,color:'8B5CF6'})],spacing:{before:200,after:100}}));return;}
+    if(trimmed.startsWith('**')&&trimmed.endsWith('**')){paragraphs.push(new Paragraph({children:[new TextRun({text:trimmed.replace(/\*\*/g,''),bold:true,italics:true,color:'333333'})],spacing:{after:100}}));return;}
+    paragraphs.push(new Paragraph({text:trimmed.replace(/\*\*/g,'').replace(/\*/g,'').replace(/__/g,'').replace(/~~/g,''),spacing:{after:120}}));
+  });
+  if(questionNum>0){
+    paragraphs.push(new Paragraph({spacing:{before:300}}));
+    paragraphs.push(new Paragraph({text:'Réponses / Espace de travail',heading:HeadingLevel.HEADING_2,spacing:{before:200,after:200}}));
+    for(let i=1;i<=questionNum;i++){paragraphs.push(new Paragraph({children:[new TextRun({text:'Question '+i+' : ',bold:true,color:'6366F1'})],spacing:{before:150,after:50}}));paragraphs.push(new Paragraph({text:'',spacing:{after:300}}));}
+  }
+  paragraphs.push(new Paragraph({spacing:{before:400}}));
+  paragraphs.push(new Paragraph({border:{top:{color:'CCCCCC',space:1,style:BorderStyle.SINGLE,size:6}},spacing:{before:100}}));
+  paragraphs.push(new Paragraph({text:'Généré par ProfAI 3.0 — Professeur IA personnel',alignment:AlignmentType.CENTER,spacing:{before:100},color:'999999'}));
+  paragraphs.push(new Paragraph({text:'Créé par '+creatorName,alignment:AlignmentType.CENTER,color:'999999'}));
+  const doc=new Document({sections:[{properties:{},children:paragraphs}]});
+  Packer.toBlob(doc).then(blob=>{saveAs(blob,title.replace(/[^a-zA-Z0-9\s\-]/g,'_')+'.docx');}).catch(err=>{console.error('Erreur Word:',err);toast('❌ Erreur lors de la génération Word');});
+}
+
+/* ===== STATS ===== */
+let progressChartInstance=null;
+let subjectChartInstance=null;
+function updateStats(){
+  const totalConv=conversations.length;
+  let totalMsg=0;conversations.forEach(c=>totalMsg+=c.messages.length);
+  const totalTime=Math.round(((Date.now()-startTime)/60000+memory.totalTime));
+  const weakCount=memory.weakPoints.length;
+  document.getElementById('statConv').textContent=totalConv;
+  document.getElementById('statMsg').textContent=totalMsg;
+  document.getElementById('statTime').textContent=totalTime;
+  document.getElementById('statWeak').textContent=weakCount;
+  const weakList=document.getElementById('weakList');
+  if(memory.weakPoints.length===0){weakList.innerHTML='<div style="padding:12px;color:var(--text3);text-align:center;font-style:italic">Aucun point faible identifié. Continue à apprendre ! 🌟</div>';}
+  else{
+    weakList.innerHTML='';
+    memory.weakPoints.slice().reverse().slice(0,20).forEach(wp=>{
+      const div=document.createElement('div');div.className='weak-item';
+      div.innerHTML='<span class="weak-icon">❌</span><span class="weak-sub">'+(SUBJECTS[wp.subject]?.name||wp.subject)+'</span><span class="weak-text">'+escapeHtml(wp.snippet)+'</span><span class="weak-date">'+new Date(wp.date).toLocaleDateString()+'</span>';
+      weakList.appendChild(div);
+    });
+  }
+  updateCharts();
+}
+function updateCharts(){
+  const ctx1=document.getElementById('progressChart');const ctx2=document.getElementById('subjectChart');if(!ctx1||!ctx2)return;
+  const days={};memory.progress.forEach(p=>{const d=new Date(p.date).toLocaleDateString();if(!days[d])days[d]={good:0,bad:0};days[d][p.status]++;});
+  const labels=Object.keys(days).slice(-14);
+  const goodData=labels.map(d=>days[d].good);const badData=labels.map(d=>days[d].bad);
+  const isLight=document.body.classList.contains('light');const textColor=isLight?'#13131f':'#f0f0f7';const gridColor=isLight?'#dfe2ea':'#2a2a3c';
+  if(progressChartInstance)progressChartInstance.destroy();
+  progressChartInstance=new Chart(ctx1,{type:'line',data:{labels,datasets:[{label:'✅ Compris',data:goodData,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.15)',tension:.35,fill:true,borderWidth:2},{label:'❌ À revoir',data:badData,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,.15)',tension:.35,fill:true,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{family:'Inter',size:12}}}},scales:{x:{ticks:{color:textColor,font:{family:'Inter',size:11}},grid:{color:gridColor}},y:{ticks:{color:textColor,font:{family:'Inter',size:11}},grid:{color:gridColor}}}}});
+  const subs={};memory.progress.forEach(p=>{subs[p.subject]=(subs[p.subject]||0)+1;});
+  const subLabels=Object.keys(subs).map(k=>SUBJECTS[k]?.name||k);const subData=Object.values(subs);
+  const colors=['#8b5cf6','#06b6d4','#22c55e','#f59e0b','#ef4444','#ec4899','#6366f1','#3b82f6'];
+  if(subjectChartInstance)subjectChartInstance.destroy();
+  subjectChartInstance=new Chart(ctx2,{type:'doughnut',data:{labels:subLabels,datasets:[{data:subData,backgroundColor:colors.slice(0,subLabels.length),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:textColor,font:{family:'Inter',size:12}}},cutout:'65%'}}});
+}
+
+/* ===== PYODIDE ===== */
+let pyodide=null;
+function initPyodide(){
+  const status=document.getElementById('pyStatus');
+  loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.25.0/full/'}).then(p=>{
+    pyodide=p;
+    if(status){status.innerHTML='<span>✅</span> Pyodide prêt !';status.style.color='var(--success)';}
+  }).catch(e=>{console.error(e);if(status){status.innerHTML='<span>❌</span> Erreur chargement Pyodide';status.style.color='var(--danger)';}});
+}
+function runPython(){
+  if(!pyodide){toast('Pyodide pas encore chargé...');return;}
+  const code=document.getElementById('pyEditor').value;
+  const output=document.getElementById('pyOutput');
+  output.textContent='';
+  try{
+    pyodide.setStdout({batched:(text)=>{output.textContent+=text;}});
+    pyodide.setStderr({batched:(text)=>{output.textContent+='[Erreur] '+text;}});
+    const result=pyodide.runPython(code);
+    if(result!==undefined)output.textContent+='\n[Retour] '+result;
+    memory.pythonRuns.push({date:new Date().toISOString(),code:code,output:output.textContent});
+    persistMemory();
+  }catch(e){output.textContent='[Erreur Python] '+e.message;}
+}
+function clearPython(){document.getElementById('pyEditor').value='';document.getElementById('pyOutput').textContent='[Sortie Python]';}
+
+/* ===== CAMERA ===== */
+let camStream=null;
+function openCamera(){showPanel('cameraPanel');const video=document.getElementById('camVideo');const preview=document.getElementById('camPreview');preview.style.display='none';video.style.display='block';navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(stream=>{camStream=stream;video.srcObject=stream;}).catch(err=>{toast('Caméra inaccessible : '+err.message);hidePanel();});}
+function capturePhoto(){
+  const video=document.getElementById('camVideo');const canvas=document.getElementById('camCanvas');const preview=document.getElementById('camPreview');const img=document.getElementById('camPreviewImg');
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);
+  const data=canvas.toDataURL('image/jpeg',0.85);img.src=data;video.style.display='none';preview.style.display='block';
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+}
+function retakePhoto(){openCamera();}
+function sendPhoto(){const img=document.getElementById('camPreviewImg');if(!img.src)return;hidePanel();sendMessage(img.src);}
+
+/* ===== EXPORT MEMORY ===== */
+function exportMemory(){
+  const data={creator:creatorName,exportDate:new Date().toISOString(),memory,conversations:conversations.slice(0,50)};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='profAI-memory-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  toast('Mémoire exportée !');
+}
+
+if(localStorage.getItem('chat_theme')==='light')document.body.classList.add('light');
+init();
+</script>
+</body>
+</html>
