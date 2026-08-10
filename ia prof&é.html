@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProfAI Secure - Chat IA Groq + Enseignement</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
+<style>
+:root{
+  --bg:#06060b;--bg2:#0a0a14;--bg3:#0f0f1a;--surface:#13131f;--surface2:#1a1a2e;--surface3:#22223a;
+  --border:rgba(255,255,255,0.05);--border-light:rgba(255,255,255,0.1);--text:#f0f0f7;--text2:#9898b0;--text3:#6e6e8a;
+  --accent:#8b5cf6;--accent2:#6366f1;--accent3:#06b6d4;--accent4:#ec4899;
+  --success:#22c55e;--danger:#ef4444;--warning:#f59e0b;--info:#3b82f6;
+  --gradient-1:linear-gradient(135deg,#8b5cf6,#6366f1);--gradient-2:linear-gradient(135deg,#06b6d4,#3b82f6);
+  --gradient-3:linear-gradient(135deg,#ec4899,#8b5cf6);--gradient-warm:linear-gradient(135deg,#f59e0b,#ef4444);
+  --shadow:0 8px 32px rgba(0,0,0,0.5);--shadow-glow:0 0 20px rgba(139,92,246,0.15);
+  --glass:rgba(16,16,28,0.75);--radius:16px;--radius-sm:12px;--radius-xs:8px
+}
+*{box-sizing:border-box;margin:0;padding:0;outline:none}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;transition:background .4s ease,color .4s ease}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+/* ===== AUTH SCREEN ===== */
+.auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity .6s,visibility .6s}
+.auth-overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:40px 36px;max-width:460px;width:90%;box-shadow:var(--shadow);position:relative;overflow:hidden;text-align:center}
+.auth-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--gradient-1)}
+.auth-logo{width:64px;height:64px;border-radius:18px;background:var(--gradient-1);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 20px;box-shadow:0 8px 32px rgba(139,92,246,0.4);animation:logoPulse 3s ease-in-out infinite}
+@keyframes logoPulse{0%,100%{box-shadow:0 8px 32px rgba(139,92,246,0.4)}50%{box-shadow:0 8px 48px rgba(139,92,246,0.6)}}
+.auth-card h1{font-size:24px;font-weight:800;margin-bottom:6px;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.auth-card .subtitle{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.6}
+.auth-input-group{position:relative;margin-bottom:16px;text-align:left}
+.auth-input-group label{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:6px;display:block}
+.auth-input{width:100%;padding:12px 14px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:14px;font-family:inherit;transition:all .2s}
+.auth-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,0.12)}
+.auth-input::placeholder{color:var(--text3)}
+.auth-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:4px}
+.auth-toggle:hover{color:var(--accent)}
+.auth-btn{width:100%;padding:13px;border-radius:var(--radius-xs);background:var(--gradient-1);color:#fff;border:none;font-weight:700;font-size:14px;cursor:pointer;transition:all .25s;box-shadow:0 4px 18px rgba(139,92,246,0.35);position:relative;overflow:hidden;margin-top:8px}
+.auth-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transform:translateX(-100%);transition:transform .6s}
+.auth-btn:hover::before{transform:translateX(100%)}
+.auth-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(139,92,246,0.5)}
+.auth-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.auth-remember{display:flex;align-items:center;gap:8px;margin-top:14px;justify-content:center;font-size:12px;color:var(--text2);cursor:pointer}
+.auth-remember input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.security-badge{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:18px;padding:10px;border-radius:var(--radius-xs);background:var(--bg2);border:1px solid var(--border);font-size:11px;color:var(--text3)}
+.security-badge span{color:var(--success);font-weight:600}
+.auth-error{color:var(--danger);font-size:12px;margin-top:8px;min-height:18px;font-weight:500}
+.auth-features{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;text-align:left}
+.auth-feature{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);padding:8px 10px;border-radius:8px;background:var(--bg2);border:1px solid var(--border)}
+.auth-feature .icon{color:var(--accent);font-size:14px}
+.pin-input-group{display:flex;gap:10px;justify-content:center;margin:16px 0}
+.pin-input{width:50px;height:56px;text-align:center;font-size:22px;font-weight:700;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--bg2);color:var(--text);font-family:inherit;transition:all .2s}
+.pin-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,0.12)}
+
+/* ===== LOCK SCREEN ===== */
+.lock-overlay{position:fixed;inset:0;background:rgba(6,6,11,0.95);backdrop-filter:blur(20px);z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column}
+.lock-overlay.show{display:flex}
+.lock-icon{font-size:48px;margin-bottom:16px}
+.lock-overlay h2{font-size:20px;font-weight:700;margin-bottom:8px}
+.lock-overlay p{font-size:13px;color:var(--text2);margin-bottom:20px}
+
+/* ===== MAIN LAYOUT ===== */
+.sidebar{width:300px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.4,0,.2,1);z-index:100;position:relative}
+.sidebar::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(139,92,246,0.03),transparent 40%);pointer-events:none}
+.sidebar-header{padding:18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;position:relative}
+.logo-icon{width:38px;height:38px;border-radius:12px;background:var(--gradient-1);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 20px rgba(139,92,246,0.4)}
+.logo-text{font-size:16px;font-weight:800;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.3px}
+.new-chat-btn{margin:12px 16px;padding:10px 14px;border-radius:var(--radius);background:var(--gradient-1);color:#fff;border:none;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .25s;box-shadow:0 4px 18px rgba(139,92,246,0.35);position:relative;overflow:hidden;font-size:13px}
+.new-chat-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(139,92,246,0.5)}
+.nav-section{flex:1;overflow-y:auto;padding:10px 14px}
+.nav-section-title{font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text3);margin:12px 4px 8px;font-weight:700;display:flex;align-items:center;justify-content:space-between}
+.nav-section-title .clear-all{font-size:10px;color:var(--danger);cursor:pointer;opacity:.7}
+.nav-section-title .clear-all:hover{opacity:1}
+.conv-item{padding:9px 11px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .2s;color:var(--text3);font-size:12px;margin-bottom:3px;border:1px solid transparent}
+.conv-item:hover{background:var(--surface2);color:var(--text2);border-color:var(--border)}
+.conv-item.active{background:rgba(139,92,246,0.12);color:var(--accent);border-color:rgba(139,92,246,0.2)}
+.conv-item .conv-icon{font-size:14px}
+.conv-item .conv-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-item .conv-del{opacity:0;transition:all .2s;padding:3px 6px;border-radius:5px;font-size:11px;background:none;border:none;color:var(--text3);cursor:pointer}
+.conv-item:hover .conv-del{opacity:1}
+.conv-item .conv-del:hover{background:rgba(239,68,68,0.15);color:var(--danger)}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)}
+.api-status{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 10px var(--success);animation:statusPulse 2s ease-in-out infinite}
+.status-dot.offline{background:var(--danger);box-shadow:0 0 10px var(--danger);animation:none}
+.status-dot.warn{background:var(--warning);box-shadow:0 0 10px var(--warning);animation:none}
+@keyframes statusPulse{0%,100%{opacity:1}50%{opacity:.6}}
+.sidebar-actions{display:flex;gap:6px;margin-top:8px}
+.sidebar-btn{flex:1;padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s;font-weight:500;display:flex;align-items:center;justify-content:center;gap:4px}
+.sidebar-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--accent)}
+.sidebar-btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+/* MODE TEACHING */
+.mode-tabs{display:flex;gap:6px;padding:10px 16px 0}
+.mode-tab{flex:1;padding:8px 6px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text3);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;text-align:center}
+.mode-tab:hover{color:var(--text)}
+.mode-tab.active{background:var(--gradient-1);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(139,92,246,0.35)}
+
+.homework-section{display:none;padding:10px 14px;overflow-y:auto}
+.homework-section.show{display:block}
+.homework-card{padding:12px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;transition:all .2s}
+.homework-card:hover{border-color:var(--accent)}
+.homework-card .hw-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+.homework-card .hw-meta{font-size:11px;color:var(--text3);display:flex;gap:8px;align-items:center}
+.homework-card .hw-subject{padding:2px 8px;border-radius:10px;background:rgba(139,92,246,0.1);color:var(--accent);font-size:10px;font-weight:700}
+.homework-card .hw-status{font-size:10px;padding:2px 6px;border-radius:4px;background:var(--bg2);color:var(--text3)}
+.homework-card .hw-status.done{background:rgba(34,197,94,0.1);color:var(--success)}
+
+.teach-panel{padding:14px 16px;border-bottom:1px solid var(--border);display:none}
+.teach-panel.show{display:block}
+.teach-panel .teach-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px}
+.teach-subject{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.teach-chip{padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg2);color:var(--text3);font-size:11px;cursor:pointer;transition:all .2s}
+.teach-chip:hover,.teach-chip.active{border-color:var(--accent);color:var(--accent);background:rgba(139,92,246,0.08)}
+.teach-actions{display:flex;gap:6px;margin-top:8px}
+.teach-btn{flex:1;padding:8px 10px;border-radius:8px;border:none;background:var(--surface2);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:4px}
+.teach-btn:hover{background:var(--surface3)}
+.teach-btn.primary{background:var(--gradient-1);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,0.35)}
+.teach-btn.primary:hover{box-shadow:0 6px 20px rgba(139,92,246,0.5)}
+
+.main{flex:1;display:flex;flex-direction:column;position:relative;min-width:0}
+.topbar{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--glass);backdrop-filter:blur(20px);z-index:50;position:relative}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:0.3}
+.topbar-title{font-size:14px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:10px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{width:34px;height:34px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:14px}
+.icon-btn:hover{background:var(--surface2);color:var(--text);border-color:var(--accent);transform:translateY(-1px)}
+.icon-btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.model-select{padding:6px 10px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;cursor:pointer;font-family:inherit;max-width:160px;transition:all .2s;font-weight:500}
+.badge-inline{padding:3px 10px;border-radius:10px;background:rgba(139,92,246,0.1);color:var(--accent);font-size:11px;font-weight:700;border:1px solid rgba(139,92,246,0.15)}
+.badge-teach{background:rgba(34,197,94,0.1);color:var(--success);border:1px solid rgba(34,197,94,0.15)}
+
+/* ===== CHAT ===== */
+.chat-area{flex:1;overflow-y:auto;padding:24px 24px 110px;display:flex;flex-direction:column;gap:18px;scroll-behavior:smooth;position:relative}
+.chat-area::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(139,92,246,0.04),transparent 60%);pointer-events:none}
+.welcome{text-align:center;max-width:560px;margin:auto;padding:40px 20px}
+.welcome h1{font-size:26px;margin-bottom:12px;font-weight:800;letter-spacing:-0.5px;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.welcome p{color:var(--text2);font-size:14px;line-height:1.7;margin-bottom:24px}
+.suggestions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;text-align:left}
+.suggestion-card{padding:14px 16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);cursor:pointer;transition:all .25s;font-size:13px;position:relative;overflow:hidden}
+.suggestion-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow-glow)}
+.suggestion-card strong{display:block;margin-bottom:4px;color:var(--text);font-size:13px;font-weight:600}
+.suggestion-card span{color:var(--text2);font-size:12px}
+
+/* ===== MESSAGES ===== */
+.msg-wrapper{display:flex;gap:12px;max-width:850px;width:100%;margin:0 auto;animation:msgAppear .4s cubic-bezier(.4,0,.2,1)}
+@keyframes msgAppear{from{opacity:0;transform:translateY(14px) scale(0.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.msg-avatar{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.msg-avatar.user{background:var(--gradient-1);box-shadow:0 4px 14px rgba(139,92,246,0.35)}
+.msg-avatar.ai{background:var(--gradient-2);box-shadow:0 4px 14px rgba(6,182,212,0.35)}
+.msg-body{flex:1;padding:14px 18px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);font-size:14px;line-height:1.7;position:relative;overflow-wrap:break-word;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.msg-wrapper.user .msg-body{background:linear-gradient(135deg,rgba(139,92,246,0.07),rgba(99,102,241,0.03));border-color:rgba(139,92,246,0.15)}
+.msg-actions{position:absolute;top:8px;right:8px;display:flex;gap:4px;opacity:0;transition:opacity .2s}
+.msg-wrapper:hover .msg-actions{opacity:1}
+.msg-action-btn{width:28px;height:28px;border-radius:6px;border:none;background:rgba(255,255,255,0.05);color:var(--text3);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.msg-action-btn:hover{background:var(--surface3);color:var(--text);transform:scale(1.1)}
+.msg-time{font-size:11px;color:var(--text3);margin-top:8px;opacity:.8;display:flex;align-items:center;gap:6px}
+.msg-file{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--bg2);border:1px solid var(--border);font-size:12px}
+.msg-file .file-icon{font-size:20px}
+.msg-file .file-info{flex:1}
+.msg-file .file-name{font-weight:600;color:var(--text);font-size:12px}
+.msg-file .file-size{color:var(--text3);font-size:11px}
+
+/* ===== CODE ===== */
+.code-block{position:relative;margin:10px 0;border-radius:var(--radius-xs);overflow:hidden;border:1px solid var(--border);background:var(--bg)}
+.code-header{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:11px;color:var(--text3)}
+.code-header .lang{text-transform:uppercase;font-weight:700;letter-spacing:0.5px;font-size:10px}
+.code-actions{display:flex;gap:6px}
+.code-btn{padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:4px}
+.code-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.code-btn.copied{background:var(--success);color:#fff;border-color:var(--success)}
+.msg-body pre{background:var(--bg);padding:14px;overflow-x:auto;margin:0;font-size:12.5px;line-height:1.65}
+.msg-body pre code{background:none;padding:0;color:#e8e8ef;font-size:12.5px;border:none}
+.msg-body code{font-family:'JetBrains Mono',monospace;background:var(--bg2);padding:2px 6px;border-radius:4px;font-size:12.5px;color:#f472b6;border:1px solid var(--border)}
+.msg-body blockquote{border-left:3px solid var(--accent);padding-left:12px;margin:10px 0;color:var(--text2);font-style:italic;background:var(--bg2);padding:8px 12px;border-radius:0 var(--radius-xs) var(--radius-xs) 0}
+.msg-body h1,.msg-body h2,.msg-body h3{margin:14px 0 8px;color:var(--text);font-weight:700}
+.msg-body h1{font-size:20px}.msg-body h2{font-size:17px}.msg-body h3{font-size:14.5px}
+.msg-body p{margin:8px 0}
+.msg-body ul,.msg-body ol{margin:8px 0 8px 22px}
+.msg-body li{margin:4px 0}
+.msg-body a{color:var(--accent3);text-decoration:none;font-weight:500}
+.msg-body table{border-collapse:collapse;margin:10px 0;width:100%;font-size:13px;border-radius:var(--radius-xs);overflow:hidden}
+.msg-body th,.msg-body td{border:1px solid var(--border);padding:8px 12px;text-align:left}
+.msg-body th{background:var(--bg2);font-weight:600;color:var(--text)}
+
+/* ===== INPUT AREA ===== */
+.input-area{position:fixed;bottom:0;left:300px;right:0;padding:16px 24px 20px;background:linear-gradient(to top,var(--bg),transparent 60%);z-index:40}
+.input-box{max-width:850px;margin:0 auto;display:flex;align-items:flex-end;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;box-shadow:var(--shadow);transition:all .2s}
+.input-box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,0.1),var(--shadow)}
+.input-field{flex:1;background:transparent;border:none;color:var(--text);font-size:14px;font-family:inherit;resize:none;max-height:160px;min-height:24px;line-height:1.5;padding:4px 0}
+.input-field::placeholder{color:var(--text3)}
+.input-actions{display:flex;gap:6px;align-items:center}
+.input-btn{width:34px;height:34px;border-radius:10px;border:none;background:transparent;color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:16px;position:relative}
+.input-btn:hover{background:var(--surface2);color:var(--text)}
+.input-btn.send{background:var(--gradient-1);color:#fff;box-shadow:0 4px 14px rgba(139,92,246,0.35)}
+.input-btn.send:hover{transform:scale(1.08);box-shadow:0 6px 20px rgba(139,92,246,0.5)}
+.input-btn.send:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.file-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;background:rgba(139,92,246,0.1);color:var(--accent);font-size:11px;font-weight:600;border:1px solid rgba(139,92,246,0.15);margin-bottom:6px}
+.file-chip .remove{cursor:pointer;font-size:14px}
+.file-chip .remove:hover{color:var(--danger)}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);z-index:200;background:var(--surface);color:var(--text);padding:10px 20px;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);font-size:13px;font-weight:500;opacity:0;transition:all .4s cubic-bezier(.4,0,.2,1);pointer-events:none;backdrop-filter:blur(12px)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== MODALS ===== */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(8px);z-index:160;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;max-width:500px;width:90%;box-shadow:var(--shadow);animation:panelSlide .3s ease}
+@keyframes panelSlide{from{opacity:0;transform:translateY(20px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.modal-title{font-size:17px;font-weight:700;margin-bottom:6px}
+.modal-sub{font-size:12px;color:var(--text2);margin-bottom:16px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.modal-btn{padding:8px 16px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;transition:all .2s;font-weight:500}
+.modal-btn:hover{background:var(--surface2)}
+.modal-btn.primary{border:none;background:var(--gradient-1);color:#fff}
+.modal-btn.primary:hover{box-shadow:0 4px 14px rgba(139,92,246,0.4)}
+.modal-btn.danger{border-color:var(--danger);color:var(--danger)}
+.modal-btn.danger:hover{background:rgba(239,68,68,0.1)}
+.modal-input{width:100%;padding:10px 12px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;margin-bottom:12px;font-family:inherit}
+.modal-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(139,92,246,0.12)}
+.modal-select{width:100%;padding:10px 12px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:13px;margin-bottom:12px;font-family:inherit;cursor:pointer}
+.modal-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.modal-row:last-child{border-bottom:none}
+.modal-row label{font-size:13px;color:var(--text)}
+.modal-row .desc{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* ===== OVERLAY MOBILE ===== */
+.overlay-mobile{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:90}
+.overlay-mobile.show{display:block}
+
+/* ===== TYPING ===== */
+.typing{display:flex;gap:4px;align-items:center;height:20px;padding:4px 0}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:typingBounce 1.4s infinite ease-in-out both}
+.typing span:nth-child(1){animation-delay:-0.32s}
+.typing span:nth-child(2){animation-delay:-0.16s}
+.typing span:nth-child(3){animation-delay:0s}
+@keyframes typingBounce{0%,80%,100%{transform:scale(0.4);opacity:0.4}40%{transform:scale(1);opacity:1}}
+
+/* ===== LIGHT THEME ===== */
+body.light{--bg:#f8f9fc;--bg2:#fff;--bg3:#f1f4f9;--surface:#fff;--surface2:#f1f4f9;--surface3:#e8ecf5;--border:rgba(0,0,0,0.06);--border-light:rgba(0,0,0,0.1);--text:#1a1a2e;--text2:#6b7280;--text3:#9ca3af;--glass:rgba(255,255,255,0.85)}
+body.light .msg-body pre{background:#1a1a2e}
+body.light .msg-body pre code{color:#e8e8ef}
+body.light .msg-body blockquote{background:#f1f4f9}
+body.light .msg-body code{border:1px solid var(--border-light)}
+body.light .code-block{border:1px solid var(--border-light)}
+body.light .code-header{background:#f1f4f9}
+body.light .suggestion-card{background:#fff}
+body.light .auth-card{background:#fff}
+body.light .auth-feature{background:#f1f4f9}
+body.light .modal-card{background:#fff}
+body.light .homework-card{background:#fff}
+body.light .teach-chip{background:#f1f4f9}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:768px){
+  .sidebar{position:fixed;inset:0 auto 0 0;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .input-area{left:0}
+  .topbar{padding:0 12px}
+  .chat-area{padding:16px 16px 100px}
+  .welcome h1{font-size:20px}
+}
+
+/* ===== HOMEWORK DETAIL MODAL ===== */
+.hw-detail-body{font-size:13px;line-height:1.7;color:var(--text);max-height:60vh;overflow-y:auto;padding-right:8px}
+.hw-detail-body h3{font-size:14px;font-weight:700;color:var(--accent);margin:12px 0 6px}
+.hw-detail-body ul{margin:6px 0 6px 18px}
+.hw-detail-body li{margin:3px 0}
+</style>
+</head>
+<body>
+
+<!-- AUTH OVERLAY -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-logo">🎓</div>
+    <h1>ProfAI Secure</h1>
+    <p class="subtitle">Accès sécurisé à votre assistant IA pédagogique.<br>Connexion directe à l'API Groq.</p>
+
+    <div id="authStep1">
+      <div class="auth-input-group">
+        <label>Clé API Groq</label>
+        <input type="password" class="auth-input" id="authApiKey" placeholder="gsk_...">
+        <button class="auth-toggle" id="authToggleKey">👁️</button>
+      </div>
+      <div class="auth-input-group">
+        <label>PIN de sécurité (4 chiffres)</label>
+        <div class="pin-input-group">
+          <input type="password" class="pin-input" id="pin1" maxlength="1" inputmode="numeric">
+          <input type="password" class="pin-input" id="pin2" maxlength="1" inputmode="numeric">
+          <input type="password" class="pin-input" id="pin3" maxlength="1" inputmode="numeric">
+          <input type="password" class="pin-input" id="pin4" maxlength="1" inputmode="numeric">
+        </div>
+      </div>
+      <button class="auth-btn" id="authBtn">Activer ProfAI</button>
+      <div class="auth-error" id="authError"></div>
+      <label class="auth-remember"><input type="checkbox" id="rememberMe"> Mémoriser sur cet appareil</label>
+      <div class="security-badge"><span>🔒</span> Chiffrement local &bull; PIN requis &bull; Aucune donnée serveur</div>
+      <div class="auth-features">
+        <div class="auth-feature"><span class="icon">⚡</span> Connexion directe Groq</div>
+        <div class="auth-feature"><span class="icon">🧠</span> Modèles LLM avancés</div>
+        <div class="auth-feature"><span class="icon">📚</span> Mode Enseignement</div>
+        <div class="auth-feature"><span class="icon">📝</span> Devoirs & Exercices</div>
+      </div>
+    </div>
+
+    <div id="authStep2" style="display:none">
+      <p style="font-size:14px;color:var(--text2);margin-bottom:16px">Confirmez votre PIN</p>
+      <div class="pin-input-group">
+        <input type="password" class="pin-input" id="pinC1" maxlength="1" inputmode="numeric">
+        <input type="password" class="pin-input" id="pinC2" maxlength="1" inputmode="numeric">
+        <input type="password" class="pin-input" id="pinC3" maxlength="1" inputmode="numeric">
+        <input type="password" class="pin-input" id="pinC4" maxlength="1" inputmode="numeric">
+      </div>
+      <button class="auth-btn" id="authPinBtn">Déverrouiller</button>
+      <div class="auth-error" id="authPinError"></div>
+      <button style="margin-top:12px;background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer" id="authBack">← Retour</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOCK OVERLAY -->
+<div class="lock-overlay" id="lockOverlay">
+  <div class="lock-icon">🔒</div>
+  <h2>Session verrouillée</h2>
+  <p>Entrez votre PIN pour reprendre</p>
+  <div class="pin-input-group">
+    <input type="password" class="pin-input" id="lockPin1" maxlength="1" inputmode="numeric">
+    <input type="password" class="pin-input" id="lockPin2" maxlength="1" inputmode="numeric">
+    <input type="password" class="pin-input" id="lockPin3" maxlength="1" inputmode="numeric">
+    <input type="password" class="pin-input" id="lockPin4" maxlength="1" inputmode="numeric">
+  </div>
+  <div class="auth-error" id="lockError" style="margin-top:8px"></div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo-icon">🎓</div>
+    <div class="logo-text">ProfAI Secure</div>
+  </div>
+
+  <!-- Mode tabs -->
+  <div class="mode-tabs">
+    <div class="mode-tab active" id="tabChat" data-mode="chat">💬 Chat</div>
+    <div class="mode-tab" id="tabTeach" data-mode="teach">📚 Cours</div>
+  </div>
+
+  <button class="new-chat-btn" id="newChatBtn">✨ Nouvelle conversation</button>
+
+  <!-- Teaching panel -->
+  <div class="teach-panel" id="teachPanel">
+    <div class="teach-title">Matière</div>
+    <div class="teach-subject" id="teachSubjects">
+      <div class="teach-chip active" data-subject="general">📖 Général</div>
+      <div class="teach-chip" data-subject="math">🔢 Maths</div>
+      <div class="teach-chip" data-subject="physics">⚛️ Physique</div>
+      <div class="teach-chip" data-subject="chemistry">🧪 Chimie</div>
+      <div class="teach-chip" data-subject="biology">🧬 Biologie</div>
+      <div class="teach-chip" data-subject="history">🏛️ Histoire</div>
+      <div class="teach-chip" data-subject="geography">🌍 Géographie</div>
+      <div class="teach-chip" data-subject="french">🇫🇷 Français</div>
+      <div class="teach-chip" data-subject="english">🇬🇧 Anglais</div>
+      <div class="teach-chip" data-subject="programming">💻 Code</div>
+      <div class="teach-chip" data-subject="philosophy">🤔 Philo</div>
+      <div class="teach-chip" data-subject="economy">📈 Économie</div>
+    </div>
+    <div class="teach-title" style="margin-top:10px">Actions</div>
+    <div class="teach-actions">
+      <button class="teach-btn primary" id="btnGenerateLesson" title="Générer un cours interactif">📖 Leçon</button>
+      <button class="teach-btn primary" id="btnGenerateHomework" title="Créer un devoir/exercice">📝 Devoir</button>
+      <button class="teach-btn" id="btnGenerateQuiz" title="Générer un QCM de révision">❓ Quiz</button>
+      <button class="teach-btn" id="btnGenerateCorrection" title="Corriger un exercice">✅ Correction</button>
+    </div>
+  </div>
+
+  <!-- Chat conversations -->
+  <nav class="nav-section" id="convList">
+    <div class="nav-section-title">Conversations <span class="clear-all" id="clearAllConv">Tout supprimer</span></div>
+    <div id="convItems"></div>
+  </nav>
+
+  <!-- Homework list -->
+  <div class="homework-section" id="homeworkList">
+    <div class="nav-section-title">Devoirs <span class="clear-all" id="clearAllHw">Tout effacer</span></div>
+    <div id="hwItems"></div>
+    <div style="padding:20px 4px;text-align:center;color:var(--text3);font-size:12px" id="hwEmpty">
+      Aucun devoir.<br>Utilisez "📝 Devoir" pour en créer.
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="api-status" id="apiStatus"><div class="status-dot" id="statusDot"></div><span id="statusText">Vérification...</span></div>
+    <div class="sidebar-actions">
+      <button class="sidebar-btn" id="settingsBtn">⚙️ Paramètres</button>
+      <button class="sidebar-btn" id="exportBtn">📥 Export</button>
+      <button class="sidebar-btn danger" id="lockBtn">🔒 Verrouiller</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MOBILE OVERLAY -->
+<div class="overlay-mobile" id="overlayMobile"></div>
+
+<!-- MAIN -->
+<main class="main" id="main">
+  <div class="topbar">
+    <div class="topbar-title">
+      <button class="icon-btn" id="menuBtn" style="display:none">☰</button>
+      <span id="topbarTitle">ProfAI</span>
+      <span class="badge-inline" id="modelBadge">Llama 3.3 70B</span>
+      <span class="badge-inline badge-teach" id="teachBadge" style="display:none">Mode Enseignement</span>
+    </div>
+    <div class="topbar-actions">
+      <select class="model-select" id="modelSelect">
+        <option value="llama-3.3-70b-versatile">Llama 3.3 70B</option>
+        <option value="llama-3.1-8b-instant">Llama 3.1 8B</option>
+        <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+        <option value="gemma2-9b-it">Gemma 2 9B</option>
+        <option value="deepseek-r1-distill-llama-70b">DeepSeek R1 70B</option>
+      </select>
+      <button class="icon-btn" id="themeBtn">🌙</button>
+      <button class="icon-btn danger" id="clearChatBtn" title="Effacer la conversation">🗑️</button>
+    </div>
+  </div>
+
+  <div class="chat-area" id="chatArea">
+    <div class="welcome" id="welcome">
+      <h1>🎓 Bienvenue sur ProfAI</h1>
+      <p>Votre assistant IA sécurisé, connecté directement à l'API Groq. Discutez, apprenez, et obtenez des exercices personnalisés. Tout reste chiffré localement.</p>
+      <div class="suggestions" id="suggestions">
+        <div class="suggestion-card" data-prompt="Explique-moi la théorie de la relativité restreinte comme si j'avais 15 ans"><strong>⚛️ Physique</strong><span>Comprendre Einstein simplement</span></div>
+        <div class="suggestion-card" data-prompt="Résous cette équation : 2x² + 5x - 3 = 0, détaille chaque étape"><strong>🔢 Mathématiques</strong><span>Résolution d'équation détaillée</span></div>
+        <div class="suggestion-card" data-prompt="Crée un exercice de conjugaison au subjonctif présent, niveau 3e"><strong>🇫🇷 Français</strong><span>Exercice de conjugaison</span></div>
+        <div class="suggestion-card" data-prompt="Explique la Révolution française avec une frise chronologique"><strong>🏛️ Histoire</strong><span>Révolution française</span></div>
+        <div class="suggestion-card" data-prompt="Donne-moi un cours complet sur la photosynthèse, avec schéma explicatif"><strong>🧬 Biologie</strong><span>La photosynthèse</span></div>
+        <div class="suggestion-card" data-prompt="Corrige ce code Python : def factorial(n): return n * factorial(n)"><strong>💻 Programmation</strong><span>Debug de code Python</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-area" id="inputArea">
+    <div class="input-box" id="inputBox">
+      <div style="flex:1">
+        <div id="fileChips"></div>
+        <textarea class="input-field" id="inputField" placeholder="Posez votre question, demandez un cours, ou un exercice..." rows="1"></textarea>
+      </div>
+      <div class="input-actions">
+        <button class="input-btn" id="fileBtn" title="Joindre un fichier">📎</button>
+        <button class="input-btn send" id="sendBtn" title="Envoyer">➤</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<input type="file" id="fileInput" style="display:none">
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-title">⚙️ Paramètres</div>
+    <div class="modal-sub">Configuration de l'API, sécurité et comportement</div>
+    <div class="modal-row">
+      <div><label>Clé API Groq</label><div class="desc">La clé est stockée localement</div></div>
+      <button class="modal-btn" id="showSettingsKey">Afficher</button>
+    </div>
+    <input type="password" class="modal-input" id="settingsApiKey" readonly>
+    <div class="modal-row">
+      <div><label>Verrouillage auto</label><div class="desc">Verrouiller après inactivité</div></div>
+      <select class="modal-select" id="autoLockSelect" style="width:120px">
+        <option value="0">Désactivé</option>
+        <option value="5">5 min</option>
+        <option value="10">10 min</option>
+        <option value="15" selected>15 min</option>
+        <option value="30">30 min</option>
+      </select>
+    </div>
+    <div class="modal-row">
+      <div><label>Température (créativité)</label><div class="desc">0 = précis, 1 = créatif</div></div>
+      <select class="modal-select" id="tempSelect" style="width:120px">
+        <option value="0.1">0.1 — Précis</option>
+        <option value="0.3">0.3 — Équilibré</option>
+        <option value="0.7" selected>0.7 — Créatif</option>
+        <option value="1.0">1.0 — Très créatif</option>
+      </select>
+    </div>
+    <div class="modal-row">
+      <div><label>Niveau scolaire</label><div class="desc">Pour le mode enseignement</div></div>
+      <select class="modal-select" id="levelSelect" style="width:140px">
+        <option value="college">Collège</option>
+        <option value="lycee" selected>Lycée</option>
+        <option value="superieur">Supérieur</option>
+        <option value="adulte">Adulte / Autodidacte</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn" id="closeSettings">Fermer</button>
+      <button class="modal-btn" id="changePinBtn">Changer PIN</button>
+      <button class="modal-btn danger" id="wipeDataBtn">Effacer tout</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="modal-bg" id="exportModal">
+  <div class="modal-card">
+    <div class="modal-title">📥 Exporter les données</div>
+    <div class="modal-sub">Choisissez le format d'export</div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="modal-btn primary" style="flex:1" id="exportJsonBtn">JSON</button>
+      <button class="modal-btn primary" style="flex:1" id="exportTxtBtn">Texte</button>
+      <button class="modal-btn primary" style="flex:1" id="exportMdBtn">Markdown</button>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn" id="closeExport">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOMEWORK DETAIL MODAL -->
+<div class="modal-bg" id="hwModal">
+  <div class="modal-card" style="max-width:600px">
+    <div class="modal-title" id="hwModalTitle">📝 Devoir</div>
+    <div class="modal-sub" id="hwModalSub">Détail du devoir</div>
+    <div class="hw-detail-body" id="hwModalBody"></div>
+    <div class="modal-actions">
+      <button class="modal-btn" id="hwModalClose">Fermer</button>
+      <button class="modal-btn primary" id="hwModalDo">✍️ Faire dans le chat</button>
+      <button class="modal-btn" id="hwModalDone" style="background:var(--success);color:#fff;border-color:var(--success)">✅ Marquer fait</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===========================
+// CONFIG & STATE
+// ===========================
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
+const FETCH_TIMEOUT = 25000; // 25 secondes timeout
+
+const state = {
+  apiKey: '',
+  pin: '',
+  conversations: [],
+  messages: [],
+  currentConvId: null,
+  currentFile: null,
+  isTyping: false,
+  model: 'llama-3.3-70b-versatile',
+  temperature: 0.7,
+  autoLockMinutes: 15,
+  mode: 'chat', // 'chat' | 'teach'
+  teachSubject: 'general',
+  schoolLevel: 'lycee',
+  homework: [],
+  isOnline: true
+};
+
+let lockTimer = null;
+let lastActivity = Date.now();
+
+function $(id) { return document.getElementById(id); }
+
+// ===========================
+// SYSTEM PROMPTS
+// ===========================
+function getSystemPrompt() {
+  if (state.mode === 'teach') {
+    const subject = state.teachSubject;
+    const subjectNames = {
+      general: 'toutes matières', math: 'mathématiques', physics: 'physique-chimie',
+      chemistry: 'chimie', biology: 'biologie', history: 'histoire',
+      geography: 'géographie', french: 'français', english: 'anglais',
+      programming: 'programmation / informatique', philosophy: 'philosophie', economy: 'économie'
+    };
+    const levelNames = { college: 'collège', lycee: 'lycée', superieur: 'études supérieures', adulte: 'adulte' };
+    return `Tu es ProfAI, un professeur virtuel expert et pédagogue spécialisé en ${subjectNames[subject] || 'toutes matières'} pour un élève de niveau ${levelNames[state.schoolLevel] || 'lycée'}.\n\nRègles pédagogiques :\n1. Explique toujours de manière claire, structurée et progressive.\n2. Adapte ton niveau au public cible (${levelNames[state.schoolLevel] || 'lycée'}).\n3. Utilise des exemples concrets et des analogies pertinentes.\n4. Quand tu crées un exercice ou un devoir, propose des questions progressives (facile → difficile).\n5. Pour les corrections, détaille chaque étape avec la méthodologie.\n6. Propose des astuces de mémorisation quand c'est pertinent.\n7. En programmation, fournis du code commenté et expliqué ligne par ligne.\n8. Réponds toujours en français, sauf si l'utilisateur demande explicitement une autre langue.\n9. Sois encourageant et bienveillant, jamais dévalorisant.\n10. Si tu crées un devoir, inclue un titre, les objectifs, les questions, et une grille d'évaluation.`;
+  }
+  return `Tu es ProfAI, un assistant IA expert, pédagogue et bienveillant. Tu réponds en français de manière claire, structurée et précise. Tu peux aider sur tous les sujets : cours, exercices, devoirs, programmation, sciences, langues, etc. Sois toujours encourageant et pédagogique.`;
+}
+
+function getHomeworkPrompt(subject) {
+  const subjectNames = {
+    general: 'toutes matières', math: 'mathématiques', physics: 'physique',
+    chemistry: 'chimie', biology: 'biologie', history: 'histoire',
+    geography: 'géographie', french: 'français', english: 'anglais',
+    programming: 'programmation', philosophy: 'philosophie', economy: 'économie'
+  };
+  const levelNames = { college: 'collège', lycee: 'lycée', superieur: 'supérieur', adulte: 'adulte' };
+  return `Crée un devoir / exercice progressif en ${subjectNames[subject] || 'toutes matières'} pour un élève de ${levelNames[state.schoolLevel] || 'lycée'}.\n\nFormat requis :\n- Titre du devoir\n- Objectifs pédagogiques (2-3 lignes)\n- Durée estimée\n- 3 à 5 questions progressives (facile → difficile)\n- Barème de notation suggéré\n\nRéponds en français uniquement.`;
+}
+
+function getLessonPrompt(subject) {
+  const subjectNames = {
+    general: 'toutes matières', math: 'mathématiques', physics: 'physique',
+    chemistry: 'chimie', biology: 'biologie', history: 'histoire',
+    geography: 'géographie', french: 'français', english: 'anglais',
+    programming: 'programmation', philosophy: 'philosophie', economy: 'économie'
+  };
+  const levelNames = { college: 'collège', lycee: 'lycée', superieur: 'supérieur', adulte: 'adulte' };
+  return `Crée un cours complet et structuré en ${subjectNames[subject] || 'toutes matières'} pour un élève de ${levelNames[state.schoolLevel] || 'lycée'}.\n\nFormat requis :\n1. Titre du cours\n2. Introduction (contexte et objectifs)\n3. Définitions clés\n4. Contenu principal avec exemples\n5. Méthodologie / astuces\n6. Exemples concrets\n7. Récapitulatif à retenir\n\nRéponds en français uniquement, avec du markdown bien structuré.`;
+}
+
+function getQuizPrompt(subject) {
+  const subjectNames = {
+    general: 'toutes matières', math: 'mathématiques', physics: 'physique',
+    chemistry: 'chimie', biology: 'biologie', history: 'histoire',
+    geography: 'géographie', french: 'français', english: 'anglais',
+    programming: 'programmation', philosophy: 'philosophie', economy: 'économie'
+  };
+  const levelNames = { college: 'collège', lycee: 'lycée', superieur: 'supérieur', adulte: 'adulte' };
+  return `Crée un QCM de révision en ${subjectNames[subject] || 'toutes matières'} pour un élève de ${levelNames[state.schoolLevel] || 'lycée'}.\n\nFormat :\n- 5 questions à choix multiples (A, B, C, D)\n- Chaque question doit avoir une explication de la bonne réponse\n- Progression facile → difficile\n\nRéponds en français uniquement.`;
+}
+
+function getCorrectionPrompt() {
+  return `Tu es un correcteur bienveillant. L'utilisateur va te soumettre un exercice ou un devoir à corriger.\n\nRègles :\n1. Corrige méthodiquement en expliquant chaque erreur.\n2. Ne sois jamais humiliant — encourage l'effort.\n3. Donne une note sur 20 avec un barème détaillé.\n4. Propose une version corrigée complète.\n5. Suggère des points à améliorer pour la prochaine fois.\n\nRéponds en français.`;
+}
+
+// ===========================
+// UTILS
+// ===========================
+function nowTime() {
+  return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function showToast(msg, duration = 2500) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+function downloadFile(content, filename, type) {
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+}
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function formatContent(text) {
+  if (!text) return '';
+  let html = marked.parse(text);
+  return DOMPurify.sanitize(html);
+}
+function scrollBottom() {
+  const area = $('chatArea');
+  area.scrollTop = area.scrollHeight;
+}
+
+// ===========================
+// LOCAL STORAGE (safe)
+// ===========================
+function safeSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+}
+function safeGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function safeRemove(key) {
+  try { localStorage.removeItem(key); } catch (e) {}
+}
+
+// ===========================
+// AUTH & PIN
+// ===========================
+function initAuth() {
+  const savedKey = safeGet('profai_key');
+  const savedPin = safeGet('profai_pin');
+  if (savedKey && savedPin) {
+    state.apiKey = savedKey;
+    state.pin = savedPin;
+    showAuthStep(2);
+  } else {
+    showAuthStep(1);
+  }
+  setupPinInputs('pin');
+  setupPinInputs('pinC');
+  setupPinInputs('lockPin');
+}
+
+function showAuthStep(step) {
+  $('authStep1').style.display = step === 1 ? 'block' : 'none';
+  $('authStep2').style.display = step === 2 ? 'block' : 'none';
+  $('authError').textContent = '';
+  $('authPinError').textContent = '';
+  if (step === 2) setTimeout(() => $('pinC1').focus(), 100);
+}
+
+function setupPinInputs(prefix) {
+  const inputs = [];
+  for (let i = 1; i <= 4; i++) {
+    const el = $(prefix + i);
+    if (!el) continue;
+    inputs.push(el);
+    el.addEventListener('input', (e) => {
+      if (e.target.value.length === 1) {
+        const idx = inputs.indexOf(e.target);
+        if (idx < 3) inputs[idx + 1].focus();
+      }
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !e.target.value) {
+        const idx = inputs.indexOf(e.target);
+        if (idx > 0) inputs[idx - 1].focus();
+      }
+      if (e.key === 'Enter') {
+        if (prefix === 'pin') $('authBtn').click();
+        if (prefix === 'pinC') $('authPinBtn').click();
+        if (prefix === 'lockPin') checkLockPin();
+      }
+    });
+  }
+}
+
+function getPin(prefix) {
+  let pin = '';
+  for (let i = 1; i <= 4; i++) { pin += $(prefix + i).value; }
+  return pin;
+}
+
+function clearPinInputs(prefix) {
+  for (let i = 1; i <= 4; i++) { if ($(prefix + i)) $(prefix + i).value = ''; }
+  if ($(prefix + '1')) $(prefix + '1').focus();
+}
+
+$('authBtn').addEventListener('click', () => {
+  const key = $('authApiKey').value.trim();
+  const pin = getPin('pin');
+  if (!key.startsWith('gsk_')) { $('authError').textContent = '❌ Clé API Groq invalide (doit commencer par gsk_)'; return; }
+  if (!/^\d{4}$/.test(pin)) { $('authError').textContent = '❌ PIN à 4 chiffres requis'; return; }
+  state.apiKey = key;
+  state.pin = pin;
+  if ($('rememberMe').checked) { safeSet('profai_key', key); safeSet('profai_pin', pin); }
+  showAuthStep(2);
+});
+
+$('authPinBtn').addEventListener('click', () => {
+  const pin = getPin('pinC');
+  if (pin !== state.pin) { $('authPinError').textContent = '❌ PIN incorrect'; clearPinInputs('pinC'); return; }
+  $('authOverlay').classList.add('hidden');
+  clearPinInputs('pinC');
+  initApp();
+});
+
+$('authBack').addEventListener('click', () => showAuthStep(1));
+
+$('authToggleKey').addEventListener('click', () => {
+  const inp = $('authApiKey');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+});
+
+function lockScreen() {
+  $('lockOverlay').classList.add('show');
+  clearPinInputs('lockPin');
+  setTimeout(() => $('lockPin1').focus(), 100);
+}
+
+function checkLockPin() {
+  const pin = getPin('lockPin');
+  if (pin !== state.pin) { $('lockError').textContent = '❌ PIN incorrect'; clearPinInputs('lockPin'); return; }
+  $('lockOverlay').classList.remove('show');
+  $('lockError').textContent = '';
+  clearPinInputs('lockPin');
+  lastActivity = Date.now();
+  setupAutoLock();
+}
+
+function recordActivity() { lastActivity = Date.now(); }
+
+function setupAutoLock() {
+  if (lockTimer) clearInterval(lockTimer);
+  if (state.autoLockMinutes <= 0) return;
+  lockTimer = setInterval(() => {
+    if (Date.now() - lastActivity > state.autoLockMinutes * 60000) {
+      if (!$('lockOverlay').classList.contains('show')) lockScreen();
+    }
+  }, 30000);
+}
+
+// ===========================
+// APP INIT
+// ===========================
+function initApp() {
+  loadConversations();
+  loadHomework();
+  loadSettings();
+  setupAutoLock();
+  checkApiStatus();
+  updateModeUI();
+  setInterval(checkApiStatus, 30000);
+  window.addEventListener('online', () => { state.isOnline = true; checkApiStatus(); });
+  window.addEventListener('offline', () => { state.isOnline = false; updateApiStatus('offline'); });
+}
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(safeGet('profai_settings') || '{}');
+    if (s.model) { state.model = s.model; $('modelSelect').value = s.model; }
+    if (s.temperature !== undefined) { state.temperature = s.temperature; $('tempSelect').value = String(s.temperature); }
+    if (s.autoLockMinutes !== undefined) { state.autoLockMinutes = s.autoLockMinutes; $('autoLockSelect').value = String(s.autoLockMinutes); }
+    if (s.schoolLevel) { state.schoolLevel = s.schoolLevel; $('levelSelect').value = s.schoolLevel; }
+  } catch (e) {}
+  updateModelBadge();
+}
+
+function saveSettings() {
+  safeSet('profai_settings', JSON.stringify({
+    model: state.model,
+    temperature: state.temperature,
+    autoLockMinutes: state.autoLockMinutes,
+    schoolLevel: state.schoolLevel
+  }));
+}
+
+// ===========================
+// API STATUS & NETWORK
+// ===========================
+async function checkApiStatus() {
+  if (!state.isOnline) { updateApiStatus('offline'); return; }
+  if (!state.apiKey) { updateApiStatus('warn'); return; }
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const resp = await fetch(GROQ_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + state.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: state.model, messages: [{role:'user',content:'ping'}], max_tokens: 1 }),
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+    if (resp.status === 401 || resp.status === 403) { updateApiStatus('offline'); showToast('❌ Clé API invalide', 4000); return; }
+    if (resp.ok || resp.status === 429) { updateApiStatus('online'); } else { updateApiStatus('offline'); }
+  } catch (e) { updateApiStatus('offline'); }
+}
+
+function updateApiStatus(status) {
+  const dot = $('statusDot');
+  const txt = $('statusText');
+  dot.className = 'status-dot';
+  if (status === 'online') { dot.classList.add('online'); txt.textContent = 'API Groq connectée'; }
+  else if (status === 'offline') { dot.classList.add('offline'); txt.textContent = 'Hors ligne'; }
+  else { dot.classList.add('warn'); txt.textContent = 'Vérification...'; }
+}
+
+// ===========================
+// FETCH WITH TIMEOUT & RETRY
+// ===========================
+async function fetchWithTimeout(url, options, timeout = FETCH_TIMEOUT) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(id);
+    return response;
+  } catch (error) {
+    clearTimeout(id);
+    throw error;
+  }
+}
+
+async function fetchGroqWithRetry(body, retries = 1) {
+  let lastErr;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const resp = await fetchWithTimeout(GROQ_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + state.apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }, FETCH_TIMEOUT);
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({}));
+        const msg = errData.error?.message || `HTTP ${resp.status}`;
+        if (resp.status === 429 && i < retries) { await new Promise(r => setTimeout(r, 2000)); continue; }
+        throw new Error(msg);
+      }
+      return await resp.json();
+    } catch (e) {
+      lastErr = e;
+      if (i < retries) await new Promise(r => setTimeout(r, 1500));
+    }
+  }
+  throw lastErr;
+}
+
+// ===========================
+// MODE SWITCHING
+// ===========================
+$('tabChat').addEventListener('click', () => setMode('chat'));
+$('tabTeach').addEventListener('click', () => setMode('teach'));
+
+function setMode(mode) {
+  state.mode = mode;
+  $('tabChat').classList.toggle('active', mode === 'chat');
+  $('tabTeach').classList.toggle('active', mode === 'teach');
+  $('teachPanel').classList.toggle('show', mode === 'teach');
+  $('convList').style.display = mode === 'chat' ? 'block' : 'none';
+  $('homeworkList').classList.toggle('show', mode === 'teach');
+  $('teachBadge').style.display = mode === 'teach' ? 'inline-block' : 'none';
+  $('topbarTitle').textContent = mode === 'teach' ? 'ProfAI — Enseignement' : 'ProfAI';
+  const suggestions = $('suggestions');
+  if (suggestions) {
+    suggestions.style.display = mode === 'teach' ? 'none' : 'grid';
+  }
+  if (mode === 'teach') renderHomeworkList();
+}
+
+function updateModeUI() { setMode(state.mode); }
+
+// ===========================
+// TEACHING SUBJECTS
+// ===========================
+$('teachSubjects').addEventListener('click', (e) => {
+  const chip = e.target.closest('.teach-chip');
+  if (!chip) return;
+  document.querySelectorAll('.teach-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  state.teachSubject = chip.dataset.subject;
+});
+
+$('btnGenerateLesson').addEventListener('click', () => generateTeachingResponse('lesson'));
+$('btnGenerateHomework').addEventListener('click', () => generateTeachingResponse('homework'));
+$('btnGenerateQuiz').addEventListener('click', () => generateTeachingResponse('quiz'));
+$('btnGenerateCorrection').addEventListener('click', () => {
+  // Switch to chat input with a prompt template
+  setMode('chat');
+  $('inputField').value = 'CORRIGE cet exercice :\n\n[Tape ou colle ton exercice ici]\n\nMerci de corriger avec un barème détaillé sur 20.';
+  $('inputField').focus();
+  $('inputField').style.height = 'auto';
+  $('inputField').style.height = Math.min($('inputField').scrollHeight, 160) + 'px';
+  showToast('📝 Collez votre exercice dans le chat et envoyez');
+});
+
+async function generateTeachingResponse(type) {
+  if (!state.currentConvId) newConversation();
+  let prompt = '';
+  let systemOverride = null;
+  if (type === 'lesson') { prompt = getLessonPrompt(state.teachSubject); }
+  else if (type === 'homework') { prompt = getHomeworkPrompt(state.teachSubject); systemOverride = getHomeworkPrompt(state.teachSubject); }
+  else if (type === 'quiz') { prompt = getQuizPrompt(state.teachSubject); }
+  else { return; }
+
+  setMode('chat');
+  const area = $('chatArea');
+  if (area.querySelector('.welcome')) area.innerHTML = '';
+
+  const userMsg = { role: 'user', content: prompt, time: nowTime(), file: null };
+  state.messages.push(userMsg);
+  renderMessage('user', prompt, nowTime());
+  updateCurrentConversation();
+
+  state.isTyping = true;
+  $('sendBtn').disabled = true;
+
+  const typingId = 'typing_' + Date.now();
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'msg-wrapper ai';
+  typingDiv.id = typingId;
+  typingDiv.innerHTML = `<div class="msg-avatar ai">🧠</div><div class="msg-body"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  area.appendChild(typingDiv);
+  scrollBottom();
+
+  try {
+    const messages = [
+      { role: 'system', content: getSystemPrompt() },
+      { role: 'user', content: prompt }
+    ];
+    const json = await fetchGroqWithRetry({
+      model: state.model,
+      messages: messages,
+      temperature: state.temperature,
+      max_tokens: 4096
+    });
+    const text = json.choices?.[0]?.message?.content || '⚠️ Réponse vide';
+    typingDiv.remove();
+    state.messages.push({ role: 'assistant', content: text, time: nowTime() });
+    renderMessage('assistant', text, nowTime());
+    updateCurrentConversation();
+
+    // If homework, save it
+    if (type === 'homework') {
+      saveHomework(text, state.teachSubject);
+    }
+  } catch (e) {
+    typingDiv.remove();
+    const err = '❌ Erreur réseau : ' + (e.message || 'Connexion impossible');
+    state.messages.push({ role: 'assistant', content: err, time: nowTime() });
+    renderMessage('assistant', err, nowTime());
+    updateCurrentConversation();
+    showToast(err, 4000);
+  } finally {
+    state.isTyping = false;
+    $('sendBtn').disabled = false;
+  }
+}
+
+// ===========================
+// HOMEWORK MANAGEMENT
+// ===========================
+function saveHomework(content, subject) {
+  const hw = {
+    id: genId(),
+    content: content,
+    subject: subject,
+    created: Date.now(),
+    done: false,
+    title: extractTitle(content) || 'Devoir ' + nowTime()
+  };
+  state.homework.unshift(hw);
+  saveHomeworks();
+  renderHomeworkList();
+  showToast('✅ Devoir sauvegardé !');
+}
+
+function extractTitle(text) {
+  const m = text.match(/^#\s+(.+)$/m) || text.match(/^\*\*?(.+?)\*\*?/) || text.match(/^(.{5,60})\n/);
+  return m ? m[1].trim().replace(/^\*+|\*+$/g, '').trim() : null;
+}
+
+function saveHomeworks() {
+  safeSet('profai_homework', JSON.stringify(state.homework));
+}
+
+function loadHomework() {
+  try { state.homework = JSON.parse(safeGet('profai_homework') || '[]'); } catch (e) { state.homework = []; }
+}
+
+function renderHomeworkList() {
+  const container = $('hwItems');
+  const empty = $('hwEmpty');
+  if (!state.homework.length) { container.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  const subjectMap = {
+    general: '📖', math: '🔢', physics: '⚛️', chemistry: '🧪', biology: '🧬',
+    history: '🏛️', geography: '🌍', french: '🇫🇷', english: '🇬🇧',
+    programming: '💻', philosophy: '🤔', economy: '📈'
+  };
+  container.innerHTML = state.homework.map(hw => `
+    <div class="homework-card" data-id="${hw.id}">
+      <div class="hw-title">${escapeHtml(hw.title)}</div>
+      <div class="hw-meta">
+        <span class="hw-subject">${subjectMap[hw.subject] || '📖'} ${hw.subject}</span>
+        <span class="hw-status ${hw.done ? 'done' : ''}">${hw.done ? '✅ Fait' : '⏳ À faire'}</span>
+      </div>
+    </div>
+  `).join('');
+  container.querySelectorAll('.homework-card').forEach(card => {
+    card.addEventListener('click', () => openHomeworkModal(card.dataset.id));
+  });
+}
+
+function openHomeworkModal(id) {
+  const hw = state.homework.find(h => h.id === id);
+  if (!hw) return;
+  $('hwModalTitle').textContent = hw.done ? '✅ Devoir terminé' : '📝 Devoir';
+  $('hwModalSub').textContent = hw.subject + ' — ' + new Date(hw.created).toLocaleDateString('fr-FR');
+  $('hwModalBody').innerHTML = formatContent(hw.content);
+  $('hwModal').classList.add('show');
+  $('hwModalDone').dataset.id = id;
+  $('hwModalDo').dataset.id = id;
+  $('hwModalDone').textContent = hw.done ? '↩️ Marquer à faire' : '✅ Marquer fait';
+  $('hwModalDone').style.background = hw.done ? '' : '#22c55e';
+}
+
+$('hwModalClose').addEventListener('click', () => $('hwModal').classList.remove('show'));
+$('hwModalDone').addEventListener('click', () => {
+  const id = $('hwModalDone').dataset.id;
+  const hw = state.homework.find(h => h.id === id);
+  if (hw) { hw.done = !hw.done; saveHomeworks(); renderHomeworkList(); openHomeworkModal(id); }
+});
+$('hwModalDo').addEventListener('click', () => {
+  const id = $('hwModalDo').dataset.id;
+  const hw = state.homework.find(h => h.id === id);
+  if (!hw) return;
+  $('hwModal').classList.remove('show');
+  setMode('chat');
+  $('inputField').value = 'Voici le devoir à faire :\n\n' + hw.content.slice(0, 800) + (hw.content.length > 800 ? '\n...[suite]\n\n' : '\n\n') + 'Aide-moi à le faire étape par étape.';
+  $('inputField').focus();
+  $('inputField').style.height = 'auto';
+  $('inputField').style.height = Math.min($('inputField').scrollHeight, 160) + 'px';
+});
+
+$('clearAllHw').addEventListener('click', () => {
+  if (confirm('Supprimer tous les devoirs ?')) {
+    state.homework = [];
+    saveHomeworks();
+    renderHomeworkList();
+    showToast('🗑️ Devoirs supprimés');
+  }
+});
+
+// ===========================
+// CONVERSATIONS
+// ===========================
+function newConversation() {
+  const id = genId();
+  const conv = { id: id, title: 'Nouvelle conversation', created: Date.now(), messages: [] };
+  state.conversations.unshift(conv);
+  state.currentConvId = id;
+  state.messages = [];
+  saveConversations();
+  loadConversations();
+  renderChat();
+  if (window.innerWidth <= 768) {
+    $('sidebar').classList.remove('open');
+    $('overlayMobile').classList.remove('show');
+  }
+}
+
+function saveConversations() {
+  const conv = state.conversations.find(c => c.id === state.currentConvId);
+  if (conv) { conv.messages = [...state.messages]; conv.title = extractTitleFromMessages(state.messages); }
+  safeSet('profai_conversations', JSON.stringify(state.conversations));
+}
+
+function extractTitleFromMessages(msgs) {
+  const first = msgs.find(m => m.role === 'user');
+  if (!first) return 'Nouvelle conversation';
+  const t = first.content.slice(0, 40).replace(/\n/g, ' ');
+  return t + (first.content.length > 40 ? '...' : '');
+}
+
+function loadConversations() {
+  try { state.conversations = JSON.parse(safeGet('profai_conversations') || '[]'); } catch (e) { state.conversations = []; }
+  const items = $('convItems');
+  items.innerHTML = '';
+  state.conversations.forEach(conv => {
+    const div = document.createElement('div');
+    div.className = 'conv-item' + (conv.id === state.currentConvId ? ' active' : '');
+    div.dataset.id = conv.id;
+    div.innerHTML = `<span class="conv-icon">💬</span><span class="conv-title">${escapeHtml(conv.title || 'Conversation')}</span><button class="conv-del" title="Supprimer">🗑️</button>`;
+    div.addEventListener('click', (e) => {
+      if (e.target.classList.contains('conv-del')) return;
+      loadConversation(conv.id);
+    });
+    div.querySelector('.conv-del').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm('Supprimer cette conversation ?')) {
+        state.conversations = state.conversations.filter(c => c.id !== conv.id);
+        if (state.currentConvId === conv.id) { state.currentConvId = null; state.messages = []; renderChat(); }
+        saveConversations();
+        loadConversations();
+      }
+    });
+    items.appendChild(div);
+  });
+}
+
+function loadConversation(id) {
+  const conv = state.conversations.find(c => c.id === id);
+  if (!conv) return;
+  state.currentConvId = id;
+  state.messages = conv.messages ? [...conv.messages] : [];
+  loadConversations();
+  renderChat();
+  if (window.innerWidth <= 768) {
+    $('sidebar').classList.remove('open');
+    $('overlayMobile').classList.remove('show');
+  }
+}
+
+function updateCurrentConversation() {
+  saveConversations();
+  loadConversations();
+}
+
+$('newChatBtn').addEventListener('click', newConversation);
+$('clearAllConv').addEventListener('click', () => {
+  if (confirm('Supprimer TOUTES les conversations ?')) {
+    state.conversations = []; state.currentConvId = null; state.messages = [];
+    saveConversations(); loadConversations(); renderChat();
+    showToast('🗑️ Toutes les conversations supprimées');
+  }
+});
+
+// ===========================
+// CHAT RENDER
+// ===========================
+function renderChat() {
+  const area = $('chatArea');
+  if (!state.messages.length) {
+    area.innerHTML = `
+      <div class="welcome" id="welcome">
+        <h1>🎓 Bienvenue sur ProfAI</h1>
+        <p>Votre assistant IA sécurisé, connecté directement à l'API Groq. Discutez, apprenez, et obtenez des exercices personnalisés. Tout reste chiffré localement.</p>
+        <div class="suggestions" id="suggestions" style="${state.mode === 'teach' ? 'display:none' : 'display:grid'}">
+          <div class="suggestion-card" data-prompt="Explique-moi la théorie de la relativité restreinte comme si j'avais 15 ans"><strong>⚛️ Physique</strong><span>Comprendre Einstein simplement</span></div>
+          <div class="suggestion-card" data-prompt="Résous cette équation : 2x² + 5x - 3 = 0, détaille chaque étape"><strong>🔢 Mathématiques</strong><span>Résolution d'équation détaillée</span></div>
+          <div class="suggestion-card" data-prompt="Crée un exercice de conjugaison au subjonctif présent, niveau 3e"><strong>🇫🇷 Français</strong><span>Exercice de conjugaison</span></div>
+          <div class="suggestion-card" data-prompt="Explique la Révolution française avec une frise chronologique"><strong>🏛️ Histoire</strong><span>Révolution française</span></div>
+          <div class="suggestion-card" data-prompt="Donne-moi un cours complet sur la photosynthèse, avec schéma explicatif"><strong>🧬 Biologie</strong><span>La photosynthèse</span></div>
+          <div class="suggestion-card" data-prompt="Corrige ce code Python : def factorial(n): return n * factorial(n)"><strong>💻 Programmation</strong><span>Debug de code Python</span></div>
+        </div>
+      </div>`;
+    bindSuggestions();
+    return;
+  }
+  area.innerHTML = '';
+  state.messages.forEach(m => renderMessage(m.role, m.content, m.time, m.file, true));
+  scrollBottom();
+}
+
+function renderMessage(role, content, time, fileData, skipAppend) {
+  const area = $('chatArea');
+  if (!skipAppend && area.querySelector('.welcome')) area.innerHTML = '';
+
+  const div = document.createElement('div');
+  div.className = 'msg-wrapper ' + role;
+  const avatar = role === 'user' ? '👤' : '🧠';
+  let fileHtml = '';
+  if (fileData) {
+    fileHtml = `<div class="msg-file"><span class="file-icon">📄</span><div class="file-info"><div class="file-name">${escapeHtml(fileData.name)}</div><div class="file-size">${formatSize(fileData.size)}</div></div></div>`;
+  }
+  const safeTime = escapeHtml(time || nowTime());
+  div.innerHTML = `
+    <div class="msg-avatar ${role}">${avatar}</div>
+    <div class="msg-body">
+      <div>${formatContent(content)}</div>
+      ${fileHtml}
+      <div class="msg-time">${safeTime}</div>
+      <div class="msg-actions">
+        <button class="msg-action-btn" title="Copier" onclick="copyMsg(this)">📋</button>
+        <button class="msg-action-btn" title="Regénérer" onclick="regenerateMsg(this)" style="${role === 'user' ? 'display:none' : ''}">🔄</button>
+      </div>
+    </div>
+  `;
+  area.appendChild(div);
+  requestAnimationFrame(() => {
+    div.querySelectorAll('pre code').forEach(block => hljs.highlightElement(block));
+  });
+  if (!skipAppend) scrollBottom();
+}
+
+function bindSuggestions() {
+  document.querySelectorAll('.suggestion-card').forEach(card => {
+    card.addEventListener('click', () => {
+      $('inputField').value = card.dataset.prompt;
+      $('inputField').focus();
+      sendMessage();
+    });
+  });
+}
+
+window.copyMsg = function(btn) {
+  const text = btn.closest('.msg-wrapper').querySelector('.msg-body > div').innerText;
+  navigator.clipboard.writeText(text).then(() => showToast('✅ Copié !'));
+};
+
+window.regenerateMsg = function(btn) {
+  const wrapper = btn.closest('.msg-wrapper');
+  const idx = Array.from(wrapper.parentElement.children).indexOf(wrapper);
+  if (idx > 0) {
+    state.messages = state.messages.slice(0, idx);
+    renderChat();
+    const lastUser = state.messages[state.messages.length - 1];
+    if (lastUser && lastUser.role === 'user') generateResponse(lastUser.content, lastUser.file);
+  }
+};
+
+// ===========================
+// SEND & GENERATE
+// ===========================
+async function sendMessage() {
+  const input = $('inputField');
+  const text = input.value.trim();
+  if (!text && !state.currentFile) return;
+  if (state.isTyping) return;
+  if (!state.currentConvId) newConversation();
+
+  recordActivity();
+
+  let fileData = null;
+  if (state.currentFile) {
+    fileData = {
+      name: state.currentFile.name,
+      size: state.currentFile.size,
+      type: state.currentFile.type,
+      content: await readFileContent(state.currentFile)
+    };
+  }
+
+  const msg = { role: 'user', content: text, time: nowTime(), file: fileData ? { name: fileData.name, size: fileData.size } : null };
+  state.messages.push(msg);
+  renderMessage('user', text, nowTime(), fileData ? { name: fileData.name, size: fileData.size } : null);
+  updateCurrentConversation();
+
+  input.value = '';
+  input.style.height = 'auto';
+  state.currentFile = null;
+  renderFileChips();
+
+  let promptText = text;
+  if (fileData) {
+    if (fileData.type.startsWith('image/')) {
+      promptText = `[Image jointe: ${fileData.name}]\n\n${text}`;
+    } else {
+      const truncated = fileData.content.length > 8000 ? fileData.content.slice(0, 8000) + '\n...[tronqué]' : fileData.content;
+      promptText = `[Fichier joint: ${fileData.name}]\n\n\`\`\`\n${truncated}\n\`\`\`\n\n${text}`;
+    }
+  }
+
+  await generateResponse(promptText);
+}
+
+async function readFileContent(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    if (file.type.startsWith('image/')) {
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(file);
+    } else {
+      reader.onload = () => resolve(reader.result);
+      reader.readAsText(file);
+    }
+  });
+}
+
+async function generateResponse(prompt) {
+  state.isTyping = true;
+  $('sendBtn').disabled = true;
+
+  const typingId = 'typing_' + Date.now();
+  const area = $('chatArea');
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'msg-wrapper ai';
+  typingDiv.id = typingId;
+  typingDiv.innerHTML = `<div class="msg-avatar ai">🧠</div><div class="msg-body"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  area.appendChild(typingDiv);
+  scrollBottom();
+
+  try {
+    const messages = [{ role: 'system', content: getSystemPrompt() }];
+    const history = state.messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content }));
+    // Remplacer le dernier user par le prompt enrichi
+    if (history.length > 0) history[history.length - 1] = { role: 'user', content: prompt };
+    messages.push(...history);
+
+    const json = await fetchGroqWithRetry({
+      model: state.model,
+      messages: messages,
+      temperature: state.temperature,
+      max_tokens: 4096
+    });
+
+    const text = json.choices?.[0]?.message?.content || '⚠️ Réponse vide de l\'IA';
+    typingDiv.remove();
+    state.messages.push({ role: 'assistant', content: text, time: nowTime() });
+    renderMessage('assistant', text, nowTime());
+    updateCurrentConversation();
+  } catch (e) {
+    typingDiv.remove();
+    const isTimeout = e.name === 'AbortError' || e.message?.includes('timeout') || e.message?.includes('abort');
+    const err = isTimeout ? '⏱️ Délai dépassé. L\'API Groq met trop de temps à répondre. Réessayez.' : '❌ Erreur : ' + (e.message || 'Problème de connexion');
+    state.messages.push({ role: 'assistant', content: err, time: nowTime() });
+    renderMessage('assistant', err, nowTime());
+    updateCurrentConversation();
+    showToast(err, 4000);
+  } finally {
+    state.isTyping = false;
+    $('sendBtn').disabled = false;
+  }
+}
+
+// ===========================
+// FILE INPUT
+// ===========================
+$('fileBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) { showToast('❌ Fichier trop volumineux (max 5MB)'); return; }
+    state.currentFile = file;
+    renderFileChips();
+  }
+  $('fileInput').value = '';
+});
+function renderFileChips() {
+  const el = $('fileChips');
+  if (!state.currentFile) { el.innerHTML = ''; return; }
+  el.innerHTML = `<span class="file-chip">📄 ${escapeHtml(state.currentFile.name)} <span class="remove" onclick="removeFile()">✕</span></span>`;
+}
+window.removeFile = function() { state.currentFile = null; renderFileChips(); };
+
+// ===========================
+// SETTINGS
+// ===========================
+$('settingsBtn').addEventListener('click', () => {
+  $('settingsApiKey').value = state.apiKey ? state.apiKey.slice(0, 8) + '...' + state.apiKey.slice(-4) : '';
+  $('settingsApiKey').dataset.full = state.apiKey || '';
+  $('settingsModal').classList.add('show');
+});
+$('closeSettings').addEventListener('click', () => $('settingsModal').classList.remove('show'));
+$('showSettingsKey').addEventListener('click', () => {
+  const inp = $('settingsApiKey');
+  if (inp.dataset.full) {
+    inp.value = inp.dataset.full; delete inp.dataset.full;
+  } else {
+    inp.value = state.apiKey ? state.apiKey.slice(0, 8) + '...' + state.apiKey.slice(-4) : '';
+    inp.dataset.full = state.apiKey || '';
+  }
+});
+$('autoLockSelect').addEventListener('change', (e) => {
+  state.autoLockMinutes = parseInt(e.target.value);
+  setupAutoLock();
+  saveSettings();
+  showToast('Verrouillage auto : ' + (state.autoLockMinutes ? state.autoLockMinutes + ' min' : 'Désactivé'));
+});
+$('tempSelect').addEventListener('change', (e) => {
+  state.temperature = parseFloat(e.target.value);
+  saveSettings();
+  showToast('Température : ' + state.temperature);
+});
+$('levelSelect').addEventListener('change', (e) => {
+  state.schoolLevel = e.target.value;
+  saveSettings();
+  showToast('Niveau : ' + e.target.options[e.target.selectedIndex].text);
+});
+$('changePinBtn').addEventListener('click', () => {
+  const newPin = prompt('Nouveau PIN (4 chiffres) :');
+  if (newPin && /^\d{4}$/.test(newPin)) {
+    state.pin = newPin;
+    if ($('rememberMe').checked || safeGet('profai_key')) { safeSet('profai_pin', newPin); }
+    showToast('✅ PIN modifié');
+  } else if (newPin) { showToast('❌ PIN invalide'); }
+});
+$('wipeDataBtn').addEventListener('click', () => {
+  if (confirm('⚠️ SUPPRESSION TOTALE\n\nToutes les conversations, devoirs et paramètres seront effacés.\nCette action est irréversible.\n\nContinuer ?')) {
+    try { localStorage.clear(); } catch (e) {}
+    state.conversations = []; state.messages = []; state.currentConvId = null; state.homework = [];
+    showToast('🗑️ Toutes les données ont été effacées');
+    $('settingsModal').classList.remove('show');
+    renderChat(); loadConversations(); renderHomeworkList();
+  }
+});
+
+// ===========================
+// EXPORT
+// ===========================
+$('exportBtn').addEventListener('click', () => $('exportModal').classList.add('show'));
+$('closeExport').addEventListener('click', () => $('exportModal').classList.remove('show'));
+$('exportJsonBtn').addEventListener('click', () => {
+  const data = { exportDate: new Date().toISOString(), conversations: state.conversations, homework: state.homework };
+  downloadFile(JSON.stringify(data, null, 2), 'profai_export.json', 'application/json');
+  $('exportModal').classList.remove('show');
+  showToast('✅ Export JSON téléchargé');
+});
+$('exportTxtBtn').addEventListener('click', () => {
+  let text = 'ProfAI Secure - Export\n' + '='.repeat(40) + '\n\n';
+  state.conversations.forEach(c => {
+    text += '## ' + (c.title || 'Conversation') + '\n' + new Date(c.created).toLocaleString('fr-FR') + '\n\n';
+    (c.messages || []).forEach(m => {
+      text += (m.role === 'user' ? '👤 VOUS' : '🧠 IA') + ' (' + m.time + ')\n' + m.content + '\n\n';
+    });
+    text += '-'.repeat(40) + '\n\n';
+  });
+  if (state.homework.length) {
+    text += '## DEVOIRS\n\n';
+    state.homework.forEach(hw => { text += `[${hw.subject}] ${hw.title} — ${hw.done ? 'Fait' : 'À faire'}\n\n${hw.content}\n\n---\n\n`; });
+  }
+  downloadFile(text, 'profai_export.txt', 'text/plain');
+  $('exportModal').classList.remove('show');
+  showToast('✅ Export texte téléchargé');
+});
+$('exportMdBtn').addEventListener('click', () => {
+  let md = '# ProfAI Secure - Export\n\n';
+  state.conversations.forEach(c => {
+    md += '## ' + (c.title || 'Conversation') + '\n\n*' + new Date(c.created).toLocaleString('fr-FR') + '*\n\n';
+    (c.messages || []).forEach(m => {
+      md += '**' + (m.role === 'user' ? 'Vous' : 'ProfAI') + '** — *' + m.time + '*\n\n' + m.content + '\n\n---\n\n';
+    });
+  });
+  if (state.homework.length) {
+    md += '## Devoirs\n\n';
+    state.homework.forEach(hw => { md += `### [${hw.subject}] ${hw.title}\n\n*Statut : ${hw.done ? '✅ Fait' : '⏳ À faire'}*\n\n${hw.content}\n\n---\n\n`; });
+  }
+  downloadFile(md, 'profai_export.md', 'text/markdown');
+  $('exportModal').classList.remove('show');
+  showToast('✅ Export Markdown téléchargé');
+});
+
+// ===========================
+// NAVIGATION
+// ===========================
+$('clearChatBtn').addEventListener('click', () => {
+  if (!state.messages.length) return;
+  if (confirm('Effacer cette conversation ?')) {
+    const conv = state.conversations.find(c => c.id === state.currentConvId);
+    if (conv) conv.messages = [];
+    state.messages = [];
+    saveConversations();
+    renderChat();
+  }
+});
+$('modelSelect').addEventListener('change', (e) => {
+  state.model = e.target.value;
+  saveSettings();
+  updateModelBadge();
+  showToast('Modèle : ' + $('modelBadge').textContent);
+});
+function updateModelBadge() {
+  const names = {
+    'llama-3.3-70b-versatile': 'Llama 3.3 70B', 'llama-3.1-8b-instant': 'Llama 3.1 8B',
+    'mixtral-8x7b-32768': 'Mixtral 8x7B', 'gemma2-9b-it': 'Gemma 2 9B', 'deepseek-r1-distill-llama-70b': 'DeepSeek R1 70B'
+  };
+  $('modelBadge').textContent = names[state.model] || state.model;
+}
+$('lockBtn').addEventListener('click', lockScreen);
+$('sendBtn').addEventListener('click', sendMessage);
+$('inputField').addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'Enter') sendMessage();
+  recordActivity();
+});
+$('inputField').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+});
+
+// ===========================
+// THEME
+// ===========================
+let isDark = true;
+$('themeBtn').addEventListener('click', () => {
+  isDark = !isDark;
+  document.body.classList.toggle('light', !isDark);
+  $('themeBtn').textContent = isDark ? '🌙' : '☀️';
+});
+
+// ===========================
+// ACTIVITY & INIT
+// ===========================
+['mousemove', 'keydown', 'click', 'touchstart', 'scroll'].forEach(evt => {
+  document.addEventListener(evt, recordActivity, { passive: true });
+});
+
+initAuth();
+updateApiStatus('warn');
+
+// Mobile
+if (window.innerWidth <= 768) {
+  $('menuBtn').style.display = 'flex';
+  $('menuBtn').addEventListener('click', () => {
+    $('sidebar').classList.toggle('open');
+    $('overlayMobile').classList.toggle('show');
+  });
+  $('overlayMobile').addEventListener('click', () => {
+    $('sidebar').classList.remove('open');
+    $('overlayMobile').classList.remove('show');
+  });
+}
+
+// Suggestions binding
+bindSuggestions();
+</script>
+</body>
+</html>
